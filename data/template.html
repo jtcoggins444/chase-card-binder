@@ -291,7 +291,7 @@ button.planlink{background:none;border:0;padding:0;cursor:pointer}
 .sfshop{border-top:1px solid var(--line);padding:10px 0}.sfshop h4{margin:0 0 2px;font:700 .95rem var(--f-body);display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}.sfshop h4 small{font-weight:500;color:var(--muted)}
 .sfshop ol{margin:6px 0 0 18px;padding:0;font-size:.84rem;columns:2 220px;column-gap:18px}.sfshop li{break-inside:avoid;margin:2px 0}.sfshop li small{color:var(--muted)}.sfshop .over{color:var(--down)}
 .sfmsg{background:var(--want-bg);color:var(--ink);border-radius:8px;padding:8px 10px;margin:8px 0 0}.sfshop li input{margin:0 4px 0 0;vertical-align:middle}
-.cartsub{font-size:1rem;margin:16px 0 4px}.sfsum{margin:10px 0 2px;font-size:.9rem}.sfbtns{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}.sfbtns a.pri{color:var(--accent-ink);background:var(--accent);border-color:var(--accent)}.sfbtns button,.sfbtns a{font:700 .8rem var(--f-body);color:var(--accent);background:none;border:1px solid var(--line);border-radius:8px;padding:6px 10px;cursor:pointer;text-decoration:none}
+.cartsub{font-size:1rem;margin:16px 0 4px}.qtyb{display:inline-block;margin-left:6px;padding:0 6px;border-radius:999px;font:700 .72rem var(--f-mono);background:var(--line);color:var(--ink);vertical-align:1px}.qtyrow{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}.qtyrow span{display:inline-flex;align-items:center;gap:6px}.qtyrow button{min-width:34px;height:34px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:700 1rem var(--f-body);cursor:pointer}.qtyrow b{min-width:1.4em;text-align:center}.cartsub{margin:10px 0 2px;font-size:.9rem}.sfbtns{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}.sfbtns a.pri{color:var(--accent-ink);background:var(--accent);border-color:var(--accent)}.sfbtns button,.sfbtns a{font:700 .8rem var(--f-body);color:var(--accent);background:none;border:1px solid var(--line);border-radius:8px;padding:6px 10px;cursor:pointer;text-decoration:none}
 .sfsetera{font:700 .7rem var(--f-body);text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin:8px 0 2px}#sfSetDD{min-width:0}
 .sfdisc{margin-left:6px;font-size:.8rem}.sfdisc input{width:3.4em;margin:0 3px}
 .sfstores{margin-top:12px;font-size:.88rem}.sfstores summary{cursor:pointer;font-weight:700}#sfShops div{margin:4px 0}
@@ -758,6 +758,7 @@ dialog.sd::backdrop{background:rgb(0 0 0 / .6)}
       <div class="sec" id="dvCmpWrap" hidden><span class="lab">Compare markets</span><div class="kv" id="dvCmp"></div><p class="note" id="dvCmpNote"></p></div>
       <div class="sec" id="dvLiveWrap" hidden><span class="lab">On eBay now, under raw Near Mint</span><ol class="mvl planl" id="dvLive"></ol><p class="note" id="dvLiveNote"></p></div>
       <div class="sec" id="dvGradedWrap" hidden><span class="lab">Graded sales (eBay + Fanatics)</span><div id="dvGraded"></div><p class="note" id="dvGradedNote"></p></div>
+      <div class="sec" id="dvQtyWrap"><span class="lab">Copies</span><div class="qtyrow"><span>Want <button type="button" data-q="w-1" aria-label="Want one fewer">−</button><b id="dvQW">1</b><button type="button" data-q="w1" aria-label="Want one more">+</button></span><span>Have <button type="button" data-q="h-1" aria-label="Have one fewer">−</button><b id="dvQH">0</b><button type="button" data-q="h1" aria-label="Have one more">+</button></span></div><p class="note" id="dvQNote"></p></div>
       <div class="sec" id="dvMineWrap" hidden><span class="lab">Your copy</span><div class="kv" id="dvMine"></div></div>
       <div class="sec"><span class="lab">Look it up</span>
         <label class="lkcond">Condition <select id="dvLkCond">
@@ -814,7 +815,7 @@ function renderBuy(){
   const picks=[];
   for(const c of C){
     if(!f.r.has(c[4]))continue;if(f.sets&&!f.sets.has(c[2]))continue;if(f.era&&S[c[2]][1]!==f.era)continue;
-    const st=state[c[0]];if(scope==='want'&&!inList(curList,c[0]))continue;if(scope==='missing'&&st==='owned')continue;
+    const st=state[c[0]];if(scope==='want'&&!inList(curList,c[0]))continue;if(scope==='missing'&&st==='owned'&&!need(c[0]))continue;
     if(c[5]==null||c[5]<lo||c[5]>hi)continue;if(tooNew(c))continue;
     const sg=buySignals(c);if(sg.score>=0.08)picks.push([c,sg]);
   }
@@ -915,6 +916,12 @@ const LS='binder-state-v1';
 try{state=JSON.parse(localStorage.getItem(LS)||'{}')||{}}catch(e){state={}}
 let paid={};try{paid=JSON.parse(localStorage.getItem('binder-paid-v1')||'{}')||{}}catch(e){paid={}}
 let cond={};try{cond=JSON.parse(localStorage.getItem('binder-cond-v1')||'{}')||{}}catch(e){cond={}}
+// copies: only for cards where you want more than one, stored as "want/have" (e.g. "3/1"); every other card is one copy, owned or not
+let qty={};try{qty=JSON.parse(localStorage.getItem('binder-qty-v1')||'{}')||{}}catch(e){qty={}}
+function qW(id){const q=qty[id];return q?+q.split('/')[0]:1}
+function qH(id){const q=qty[id];return q?+q.split('/')[1]:(state[id]==='owned'?1:0)}
+function need(id){return Math.max(0,qW(id)-qH(id))}
+function setQty(id,w,h){w=Math.max(1,Math.min(99,w|0));h=Math.max(0,Math.min(99,h|0));if(w<=1){delete qty[id];h=Math.min(h,1)}else qty[id]=w+'/'+h;if(h>0)state[id]='owned';else if(state[id]==='owned')delete state[id]}
 // Custom lists: lists = {listId: name}; lm = {"listId:cardId": 1}
 let lists={},lm={};try{const j=JSON.parse(localStorage.getItem('binder-lists-v1')||'{}')||{};lists=j.lists||{};lm=j.lm||{}}catch(e){lists={};lm={}}
 // weekly buy plan: bd = {cardId: 'YYYY-MM-DD' bought through the plan}, cfg = plan settings
@@ -931,7 +938,7 @@ function onAnyList(id){for(const l in lists)if(lm[l+':'+id])return true;return f
 const CONDS=[['NM','Near Mint'],['LP','Lightly Played'],['MP','Moderately Played'],['HP','Heavily Played'],['DMG','Damaged'],['GR','Graded']];
 const CONDQ={NM:'Near+Mint',LP:'Near+Mint|Lightly+Played',MP:'Near+Mint|Lightly+Played|Moderately+Played',HP:'Near+Mint|Lightly+Played|Moderately+Played|Heavily+Played'};
 function buyCond(){const el=document.getElementById('buyCond');return el?el.value:'LP'}
-function cache(fromSync){try{localStorage.setItem(LS,JSON.stringify(state));localStorage.setItem('binder-lists-v1',JSON.stringify({lists,lm}));localStorage.setItem('binder-plan-v1',JSON.stringify({bd,cfg}));localStorage.setItem('binder-paid-v1',JSON.stringify(paid));localStorage.setItem('binder-cond-v1',JSON.stringify(cond))}catch(e){}if(!fromSync&&typeof window.binderChanged==='function')window.binderChanged()}
+function cache(fromSync){try{localStorage.setItem(LS,JSON.stringify(state));localStorage.setItem('binder-lists-v1',JSON.stringify({lists,lm}));localStorage.setItem('binder-plan-v1',JSON.stringify({bd,cfg}));localStorage.setItem('binder-paid-v1',JSON.stringify(paid));localStorage.setItem('binder-cond-v1',JSON.stringify(cond));localStorage.setItem('binder-qty-v1',JSON.stringify(qty))}catch(e){}if(!fromSync&&typeof window.binderChanged==='function')window.binderChanged()}
 const eras=[...new Set(Object.values(S).map(s=>s[1]))];
 const eraSel=document.getElementById('era');
 eras.reverse().forEach(e=>{const o=document.createElement('option');o.value=e;o.textContent=e;eraSel.appendChild(o)});
@@ -1064,7 +1071,7 @@ function render(){
     if(fs==='owned'&&st!=='owned')continue;
     if(fs==='list'&&!inList(curList,c[0]))continue;
     if(fs==='listed'&&!onAnyList(c[0]))continue;
-    if(fs==='missing'&&st==='owned')continue;
+    if(fs==='missing'&&st==='owned'&&!need(c[0]))continue;
     if(q&&!c[1].toLowerCase().includes(q)&&!s[0].toLowerCase().includes(q))continue;
     if(!groups.has(c[2]))groups.set(c[2],[]);
     groups.get(c[2]).push(c);
@@ -1106,7 +1113,8 @@ function render(){
 function row(c,showSet){
   const s=S[c[2]],st=state[c[0]]||'';
   const pp=paid[c[0]],d=(st==='owned'&&pp!=null&&c[5]!=null)?c[5]-pp:null;
-  return `<div class="row ${st}${isSealed(c)?' etb':''}" data-id="${c[0]}"><button class="th" type="button" aria-label="View ${esc(c[1])}"><img loading="lazy" decoding="async" src="${img(c)}" alt="" onerror="this.parentNode.classList.add('noimg');this.remove()"></button><span class="nm"><a href="${link(c)}" target="_blank" rel="noopener">${esc(c[1])}</a>${c[4]==='ETB'?`<span class="no">${esc(s[0])} · ${s[2].slice(0,4)}</span>`:`<span class="tag t-${c[4]}">${LABEL[c[4]]}</span><span class="no">#${esc(c[3])}${s[3]&&!String(c[3]).includes('/')?'/'+s[3]:''}${showSet?' · '+esc(s[0]):''}</span>`}</span><span class="pr${c[5]==null?' na':''}">${money(c[5])}<span class="delta ${d==null?'':(d>=0?'up':'down')}">${d==null?'':sgn(d)}</span>${mvTxt(c)}${actChip(c)}${slabTxt(c)}</span><span class="acts"><button data-a="owned" class="${st==='owned'?'on-own':''}" aria-pressed="${st==='owned'}">Owned</button>${(()=>{const ls=listsOf(c[0]);return `<button data-l="1" class="${ls.length?'on-list':''}" title="${ls.length?esc(ls.map(l=>lists[l]).join(', ')):'Add to a list'}">${ls.length?(ls.length===1?'\u2713 '+esc(lists[ls[0]].length>14?lists[ls[0]].slice(0,13)+'\u2026':lists[ls[0]]):'\u2713 '+ls.length+' lists'):'+ List'}</button>`})()}${st==='owned'?`<label class="paid">Paid <input type="number" inputmode="decimal" min="0" step="0.01" id="paid-${c[0]}" value="${pp??''}" placeholder="$0.00" aria-label="What you paid for ${esc(c[1])}"></label>${c[5]!=null?`<button class="usemkt" type="button" data-use="1">Use market</button>`:''}`:''}${st==='owned'?`<label class="paid">Condition <select class="cond" aria-label="Condition of your copy for ${esc(c[1])}"><option value="">Not set</option>${CONDS.map(([k,n])=>`<option value="${k}"${cond[c[0]]===k?' selected':''}>${n}</option>`).join('')}</select></label>`:''}</span></div>`;
+  const qb=qty[c[0]]?`<span class="qtyb" title="copies you have of the copies you want">${qH(c[0])}/${qW(c[0])}</span>`:'';
+  return `<div class="row ${st}${isSealed(c)?' etb':''}" data-id="${c[0]}"><button class="th" type="button" aria-label="View ${esc(c[1])}"><img loading="lazy" decoding="async" src="${img(c)}" alt="" onerror="this.parentNode.classList.add('noimg');this.remove()"></button><span class="nm"><a href="${link(c)}" target="_blank" rel="noopener">${esc(c[1])}</a>${qb}${c[4]==='ETB'?`<span class="no">${esc(s[0])} · ${s[2].slice(0,4)}</span>`:`<span class="tag t-${c[4]}">${LABEL[c[4]]}</span><span class="no">#${esc(c[3])}${s[3]&&!String(c[3]).includes('/')?'/'+s[3]:''}${showSet?' · '+esc(s[0]):''}</span>`}</span><span class="pr${c[5]==null?' na':''}">${money(c[5])}<span class="delta ${d==null?'':(d>=0?'up':'down')}">${d==null?'':sgn(d)}</span>${mvTxt(c)}${actChip(c)}${slabTxt(c)}</span><span class="acts"><button data-a="owned" class="${st==='owned'?'on-own':''}" aria-pressed="${st==='owned'}">Owned</button>${(()=>{const ls=listsOf(c[0]);return `<button data-l="1" class="${ls.length?'on-list':''}" title="${ls.length?esc(ls.map(l=>lists[l]).join(', ')):'Add to a list'}">${ls.length?(ls.length===1?'\u2713 '+esc(lists[ls[0]].length>14?lists[ls[0]].slice(0,13)+'\u2026':lists[ls[0]]):'\u2713 '+ls.length+' lists'):'+ List'}</button>`})()}${st==='owned'?`<label class="paid">Paid <input type="number" inputmode="decimal" min="0" step="0.01" id="paid-${c[0]}" value="${pp??''}" placeholder="$0.00" aria-label="What you paid for ${esc(c[1])}"></label>${c[5]!=null?`<button class="usemkt" type="button" data-use="1">Use market</button>`:''}`:''}${st==='owned'?`<label class="paid">Condition <select class="cond" aria-label="Condition of your copy for ${esc(c[1])}"><option value="">Not set</option>${CONDS.map(([k,n])=>`<option value="${k}"${cond[c[0]]===k?' selected':''}>${n}</option>`).join('')}</select></label>`:''}</span></div>`;
 }
 let view='all';
 function viewStatus(){return view==='owned'?'owned':view==='want'?'list':f.status}
@@ -1115,6 +1123,7 @@ function refresh(){renderListBar();renderStats();render();renderBuy();if(typeof 
 const saveEl=document.getElementById('saveState');
 async function setStatus(id,val){
   if(val)state[id]=val;else delete state[id];
+  if(qty[id])qty[id]=qW(id)+'/'+(val==='owned'?Math.max(1,+qty[id].split('/')[1]):0);
   cache();refresh();
 }
 document.getElementById('binder').addEventListener('click',e=>{
@@ -1136,7 +1145,7 @@ document.getElementById('listBar').addEventListener('click',e=>{
   const ch=e.target.closest('.lchip');if(ch){setCur(ch.dataset.list);refresh();return}
   const t=e.target.closest('button');if(!t)return;
   if(t.id==='listNew'){const n=askName('Name your new list');if(!n)return;const id=makeList(n);if(id){setCur(id);cache();refresh()}return}
-  if(t.id==='listCart'){openCart(C.concat(E).filter(c=>inList(curList,c[0])&&state[c[0]]!=='owned'),'the unowned cards on '+lists[curList]);return}
+  if(t.id==='listCart'){openCart(C.concat(E).filter(c=>inList(curList,c[0])&&need(c[0])>0),'the unowned cards on '+lists[curList]);return}
   if(t.id==='listRename'){const n=askName('Rename this list',lists[curList]);if(!n)return;lists[curList]=n;cache();refresh();return}
   if(t.id==='listClear'||t.id==='listDel'){
     if(!t.classList.contains('armed')){t.classList.add('armed');t.dataset.txt=t.textContent;t.textContent=t.id==='listDel'?'Tap again to delete':'Tap again to remove all';setTimeout(()=>{if(t.isConnected){t.classList.remove('armed');t.textContent=t.dataset.txt}},4000);return}
@@ -1253,7 +1262,7 @@ async function renderSF(){
   const D=await sfLoad();const v=id=>document.getElementById(id).value;
   const scope=v('sfScope'),okC=v('sfCond')==='NM'?['NM']:['NM','LP'],mn=parseFloat(v('sfMin')),mx=parseFloat(v('sfMax')),maxN=Math.max(1,Math.min(10,parseInt(v('sfN'))||3)),over=parseFloat(v('sfOver'));
   const lo=isNaN(mn)?0:mn,hi=isNaN(mx)?Infinity:mx,cap=isNaN(over)?Infinity:1+over/100,maxC=parseInt(v('sfCards'))||Infinity,maxD=parseFloat(v('sfDollars'))||Infinity;
-  const want=C.filter(c=>f.r.has(c[4])&&(!sfSets||sfSets.has(c[2]))&&(!sfEra||S[c[2]][1]===sfEra)&&(scope==='all'||(scope==='want'?inList(curList,c[0]):state[c[0]]!=='owned'))&&c[5]!=null&&c[5]>=lo&&c[5]<=hi);
+  const want=C.filter(c=>f.r.has(c[4])&&(!sfSets||sfSets.has(c[2]))&&(!sfEra||S[c[2]][1]===sfEra)&&(scope==='all'||(scope==='want'?inList(curList,c[0]):need(c[0])>0))&&c[5]!=null&&c[5]>=lo&&c[5]<=hi);
   // best offer per shop per card: cheapest allowed condition, not too far over market
   const offers=new Map();   // shop index -> Map(cardId -> {price,cond,handle})
   const disc=sfDisc();
@@ -1261,23 +1270,24 @@ async function renderSF(){
   const left=new Set(want.map(c=>c[0])),picks=[];
   const each=v('sfMode')!=='fewest';document.getElementById('sfNWrap').hidden=each;
   // each order: the shop's best-value cards (lowest price vs market first) until the card or dollar limit is reached
-  const take=m=>{const all=[...m].filter(([id])=>left.has(id)).map(([id,o])=>({c:byId[id],...o})).sort((a,b)=>a.price/a.c[5]-b.price/b.c[5]||a.price-b.price);
-    const out=[];let t=0;for(const x of all){if(out.length>=maxC)break;if(t+x.price>maxD)continue;out.push(x);t+=x.price}return out};
+  const nOf=id=>scope==='all'?1:Math.max(1,need(id));   // copies to buy of each card
+  const take=m=>{const all=[...m].filter(([id])=>left.has(id)).map(([id,o])=>({c:byId[id],...o,n:nOf(id)})).sort((a,b)=>a.price/a.c[5]-b.price/b.c[5]||a.price-b.price);
+    const out=[];let t=0,k=0;for(const x of all){if(k>=maxC)break;if(t+x.price*x.n>maxD)continue;out.push(x);t+=x.price*x.n;k+=x.n}return out};
   // each shop on its own: every wanted card it has, regardless of the other shops; your discounted shops first, then by how many it has
   if(each){for(const [si,m] of offers){const it=take(m);if(it.length)picks.push({si,items:it})}
     picks.sort((a,b)=>(disc[D.s[b.si][0]]?1:0)-(disc[D.s[a.si][0]]?1:0)||b.items.length-a.items.length);picks.forEach(p=>p.items.forEach(x=>left.delete(x.c[0])))}
   else while(picks.length<maxN){let best=null;
-    for(const [si,m] of offers){if(picks.some(p=>p.si===si))continue;const it=take(m),n=it.length,t=it.reduce((a,x)=>a+x.price,0);if(n&&(!best||n>best.n||(n===best.n&&t<best.t)))best={si,n,t,it}}
+    for(const [si,m] of offers){if(picks.some(p=>p.si===si))continue;const it=take(m),n=it.reduce((a,x)=>a+x.n,0),t=it.reduce((a,x)=>a+x.price*x.n,0);if(n&&(!best||n>best.n||(n===best.n&&t<best.t)))best={si,n,t,it}}
     if(!best)break;best.it.forEach(x=>left.delete(x.c[0]));picks.push({si:best.si,items:best.it})}
   const sum=a=>a.reduce((x,y)=>x+y,0),found=new Set(picks.flatMap(p=>p.items.map(x=>x.c[0]))).size,miss=want.filter(c=>left.has(c[0]));
   const shopsN=(D.s||[]).length,age=D.t?Math.max(0,Math.round((Date.now()-Date.parse(D.t))/36e5)):null;
   document.getElementById('sfSub').textContent=` · ${want.length} cards wanted · ${found} found at ${picks.length} shop${picks.length===1?'':'s'}`;
   if(!shopsN){out.innerHTML='<p class="note">Shop stock is being collected. Check back after the next daily check.</p>';sfShops(D);return}
-  out.innerHTML=(each?`<p class="sfsum"><b>${found} of ${want.length}</b> cards are in stock across ${picks.length} shop${picks.length===1?'':'s'}. Each shop\u2019s list stands on its own, so a card can show up at several shops; pick the shop you want, and after you mark cards bought they drop off every list. Stock checked ${age==null?'recently':age<1?'within the hour':age+' hour'+(age===1?'':'s')+' ago'}. Shipping isn\u2019t included.</p><div class="sfbtns" style="margin-bottom:6px"><button type="button" id="sfTcg">Check TCGplayer for ${maxC<Infinity?'the first '+Math.min(maxC,want.length):'these'} cards</button></div>`:`<p class="sfsum"><b>${found} of ${want.length}</b> cards from ${picks.length} shop${picks.length===1?'':'s'}, ${usd.format(sum(picks.flatMap(p=>p.items.map(x=>x.price))))} in all (TCGplayer market ${usd.format(sum(picks.flatMap(p=>p.items.map(x=>x.c[5]))))}). Stock checked ${age==null?'recently':age<1?'within the hour':age+' hour'+(age===1?'':'s')+' ago'}. Shipping isn\u2019t included; most shops charge a few dollars or ship free over a set amount. Open cart fills that shop\u2019s cart on their site; you review it and check out there. A card that sold out since the daily check will be missing from the cart.</p>`)+
-    picks.map((p,i)=>{const s=D.s[p.si],dom=s[0],tot=sum(p.items.map(x=>x.price)),mk=sum(p.items.map(x=>x.c[5]));p.items.sort((a,b)=>S[a.c[2]][2].localeCompare(S[b.c[2]][2])||a.c[1].localeCompare(b.c[1]));
+  out.innerHTML=(each?`<p class="sfsum"><b>${found} of ${want.length}</b> cards are in stock across ${picks.length} shop${picks.length===1?'':'s'}. Each shop\u2019s list stands on its own, so a card can show up at several shops; pick the shop you want, and after you mark cards bought they drop off every list. Stock checked ${age==null?'recently':age<1?'within the hour':age+' hour'+(age===1?'':'s')+' ago'}. Shipping isn\u2019t included.</p><div class="sfbtns" style="margin-bottom:6px"><button type="button" id="sfTcg">Check TCGplayer for ${maxC<Infinity?'the first '+Math.min(maxC,want.length):'these'} cards</button></div>`:`<p class="sfsum"><b>${found} of ${want.length}</b> cards from ${picks.length} shop${picks.length===1?'':'s'}, ${usd.format(sum(picks.flatMap(p=>p.items.map(x=>x.price*x.n))))} in all (TCGplayer market ${usd.format(sum(picks.flatMap(p=>p.items.map(x=>x.c[5]*x.n))))}). Stock checked ${age==null?'recently':age<1?'within the hour':age+' hour'+(age===1?'':'s')+' ago'}. Shipping isn\u2019t included; most shops charge a few dollars or ship free over a set amount. Open cart fills that shop\u2019s cart on their site; you review it and check out there. A card that sold out since the daily check will be missing from the cart.</p>`)+
+    picks.map((p,i)=>{const s=D.s[p.si],dom=s[0],tot=sum(p.items.map(x=>x.price*x.n)),mk=sum(p.items.map(x=>x.c[5]*x.n)),cps=sum(p.items.map(x=>x.n));p.items.sort((a,b)=>S[a.c[2]][2].localeCompare(S[b.c[2]][2])||a.c[1].localeCompare(b.c[1]));
       const dp=disc[dom]||0;
-      return `<div class="sfshop"><h4>${i+1}. <a href="https://${esc(dom)}" target="_blank" rel="noopener">${esc(s[1])}</a><small>${dp?`your ${dp}% discount included · `:''}${esc(s[2]||dom)}${s[6]?' · selling online since '+s[6].slice(0,4):''} · ${p.items.length} cards · ${usd.format(tot)} <span class="${tot>mk?'over':''}">(${tot>=mk?'+':''}${Math.round((tot/mk-1)*100)}% vs market)</span></small></h4>
-      <details><summary class="note" style="cursor:pointer">${p.items.length} cards</summary><ol>${p.items.map(x=>`<li><input type="checkbox" class="sfpick" checked data-id="${x.c[0]}" data-price="${x.price}" data-cond="${x.cond}" aria-label="Include ${esc(x.c[1])}"> <a href="https://${esc(dom)}${x.handle&&x.handle[0]==='/'?esc(x.handle):'/products/'+esc(x.handle)}" target="_blank" rel="noopener">${esc(x.c[1])}</a> <small>${esc(S[x.c[2]][0])} #${esc(x.c[3])} · ${x.cond} <b>${usd.format(x.price)}</b> · NM market <span class="${x.price>x.c[5]*1.05?'over':''}">${usd.format(x.c[5])}</span></small></li>`).join('')}</ol></details>
+      return `<div class="sfshop"><h4>${i+1}. <a href="https://${esc(dom)}" target="_blank" rel="noopener">${esc(s[1])}</a><small>${dp?`your ${dp}% discount included · `:''}${esc(s[2]||dom)}${s[6]?' · selling online since '+s[6].slice(0,4):''} · ${cps} card${cps===1?'':'s'} · ${usd.format(tot)} <span class="${tot>mk?'over':''}">(${tot>=mk?'+':''}${Math.round((tot/mk-1)*100)}% vs market)</span></small></h4>
+      <details><summary class="note" style="cursor:pointer">${cps} card${cps===1?'':'s'}</summary><ol>${p.items.map(x=>`<li><input type="checkbox" class="sfpick" checked data-id="${x.c[0]}" data-price="${x.price}" data-cond="${x.cond}" data-n="${x.n}" aria-label="Include ${esc(x.c[1])}"> <a href="https://${esc(dom)}${x.handle&&x.handle[0]==='/'?esc(x.handle):'/products/'+esc(x.handle)}" target="_blank" rel="noopener">${esc(x.c[1])}</a> <small>${esc(S[x.c[2]][0])} #${esc(x.c[3])} · ${x.n>1?`<b>×${x.n}</b> · `:''}${x.cond} <b>${usd.format(x.price)}</b>${x.n>1?' each':''} · NM market <span class="${x.price>x.c[5]*1.05?'over':''}">${usd.format(x.c[5])}</span></small></li>`).join('')}</ol></details>
       <div class="sfbtns">${sfCartLinks(dom,p.items)}<button type="button" data-copy="${p.si}">Copy list</button><button type="button" data-bought="${p.si}">I bought these</button></div></div>`}).join('')+
     (miss.length?`<div class="sfshop"><h4>${maxC<Infinity||maxD<Infinity?'Left for another order':'Not in stock at these shops'}<small>${miss.length} cards · ~${usd.format(sum(miss.map(c=>c[5])))} at market</small></h4><div class="sfbtns"><button type="button" id="sfCart">Send these to a TCGplayer cart</button></div></div>`:'');
   out.onclick=e=>{const l=e.target.closest('a[data-ccb]');if(l){try{navigator.clipboard&&navigator.clipboard.writeText(l.dataset.ccb).catch(()=>{})}catch(x){}return}
@@ -1285,10 +1295,10 @@ async function renderSF(){
     if(b.dataset.loader!=null){showLoader('cl');return}
     if(b.dataset.bought!=null){const shop=b.closest('.sfshop'),picks=[...shop.querySelectorAll('.sfpick:checked')];if(!picks.length){b.textContent='Tick the cards you bought';return}
       if(!b.dataset.armed){b.dataset.armed=1;b.textContent=`Tap again: mark ${picks.length} card${picks.length===1?'':'s'} owned`;setTimeout(()=>{if(b.isConnected){delete b.dataset.armed;b.textContent='I bought these'}},5000);return}
-      sfMarkBought(picks.map(x=>({id:x.dataset.id,price:+x.dataset.price,cond:x.dataset.cond})),D.s[+b.dataset.bought][1]);return}
+      sfMarkBought(picks.map(x=>({id:x.dataset.id,price:+x.dataset.price,cond:x.dataset.cond,n:+x.dataset.n||1})),D.s[+b.dataset.bought][1]);return}
     if(b.id==='sfCart'){openCart(miss,'cards the shops don’t have');return}
     if(b.id==='sfTcg'){openCart(maxC<Infinity?[...want].sort((a,b)=>a[5]-b[5]).slice(0,maxC):want,'your Store finder filters');return}
-    if(b.dataset.copy!=null){const p=picks.find(x=>x.si===+b.dataset.copy);const t=p.items.map(x=>`${x.c[1]} - ${S[x.c[2]][0]} #${x.c[3]} (${x.cond}) ${usd.format(x.price)}`).join('\n');
+    if(b.dataset.copy!=null){const p=picks.find(x=>x.si===+b.dataset.copy);const t=p.items.map(x=>`${x.n>1?x.n+'x ':''}${x.c[1]} - ${S[x.c[2]][0]} #${x.c[3]} (${x.cond}) ${usd.format(x.price)}${x.n>1?' each':''}`).join('\n');
       (navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(t):Promise.reject()).then(()=>{b.textContent='Copied'},()=>{b.textContent='Copy failed'});setTimeout(()=>{b.textContent='Copy list'},2500)}};
   sfShops(D)}
 // a Shopify cart link ("/cart/variant:1,..."): opens that shop's cart with the cards in it. Each link replaces the cart,
@@ -1301,21 +1311,21 @@ let loaderKind='cl';
 function showLoader(k){loaderKind=k;const L=LOADERS[k];document.getElementById('loaderTitle').textContent='Set up the '+L.name;document.getElementById('loaderIntro').textContent=L.intro;document.getElementById('loaderUse').innerHTML=L.use;document.querySelectorAll('#loaderDlg .ldName').forEach(e=>e.textContent=L.name);document.getElementById('loaderMsg').textContent='';const d=document.getElementById('loaderDlg');if(d.showModal)d.showModal();else d.setAttribute('open','')}
 const CL_LOADER="javascript:(async()=>{const t=location.hash.match(/ccb=(.*)/);let a;try{a=t?JSON.parse(decodeURIComponent(t[1])):JSON.parse(localStorage.getItem('ccbList')||'null')}catch(t){}if(!a){const t=prompt('Paste the card list (the Load cart button copied it):');if(!t)return;try{a=JSON.parse(t.replace(/^[^\\[]*/,''))}catch(t){return void alert('That is not the card list. Tap Load cart in the app again, then paste.')}}try{localStorage.setItem('ccbList',JSON.stringify(a))}catch(t){}if(0===location.pathname.indexOf('/account/login')||0===location.pathname.indexOf('/customer_authentication'))return void alert('Sign in first, then tap Cart loader again.');const e=document.createElement('div');e.style.cssText='position:fixed;left:8px;right:8px;top:8px;z-index:2147483647;background:#fff;color:#111;font:15px/1.4 -apple-system,sans-serif;padding:14px;border-radius:12px;box-shadow:0 4px 24px rgba(0,0,0,.4);max-height:80vh;overflow:auto',document.body.appendChild(e);const i=t=>{e.innerHTML=t},n=t=>new Promise((a=>setTimeout(a,t)));let o=0;const r=[];for(let t=0;t<a.length;t++){const[e,s,c,d,l]=a[t];i('Adding card '+(t+1)+' of '+a.length+'\u2026<br>'+o+' added so far'+(r.length?', '+r.length+' not added':''));let p='';for(let t=0;t<4;t++){p='';try{const a=await fetch('/apps/search/add',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({card_name:e,set_name:s,condition:c,variant:d,tcgplayer_id:l?String(l):null})}),i=await a.json().catch((()=>({})));if(!a.ok||!i.variant_id){if(p=i&&i.error||'error '+a.status,429===a.status||a.status>=500){await n(2500*(t+1));continue}break}const o=await fetch('/cart/add.js',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({items:[{id:Number(i.variant_id),quantity:1}]})});if(!o.ok){const a=await o.json().catch((()=>({})));if(p='cart: '+(a.description||a.message||o.status),429===o.status){await n(2500*(t+1));continue}break}try{const t=JSON.parse(localStorage.getItem('kioskCartVariants')||'[]');t.indexOf(String(i.variant_id))<0&&t.push(String(i.variant_id)),localStorage.setItem('kioskCartVariants',JSON.stringify(t))}catch(t){}break}catch(t){p=t.message||'network',await n(2e3)}}p?r.push([e+' ('+s+', '+c+')',p]):o++,await n(900)}try{localStorage.removeItem('ccbList')}catch(t){}const s=t=>String(t).replace(/[&<>]/g,(t=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[t])));i('<b>Added '+o+' of '+a.length+' cards.</b>'+(r.length?'<p style=\"margin:8px 0 4px\">Not added:</p><ol style=\"margin:0;padding-left:20px\">'+r.map((t=>'<li>'+s(t[0])+' \u2014 <i>'+s(t[1])+'</i></li>')).join('')+'</ol>':'')+'<p style=\"margin:10px 0 0\"><a href=\"/cart\" style=\"display:inline-block;padding:10px 16px;background:#111;color:#fff;border-radius:8px;text-decoration:none\">Go to cart</a></p>')})();";
 function sfLoaderBtn(dom,items){const a=items.filter(x=>x.add);if(!a.length)return '';
-  const list=a.map(x=>[x.add[0],x.add[1],x.cond,x.add[2],x.c[6]]);
+  const list=a.flatMap(x=>Array(x.n||1).fill([x.add[0],x.add[1],x.cond,x.add[2],x.c[6]]));
   return `<a class="pri" data-ccb="${esc(JSON.stringify(list))}" href="https://${esc(dom)}/cart#ccb=${encodeURIComponent(JSON.stringify(list))}" target="_blank" rel="noopener">Load cart at ${esc(dom.replace(/\..*$/,'').replace(/-/g,' ').replace(/\b\w/g,x=>x.toUpperCase()))} (${a.length})</a><small class="note" style="flex-basis:100%;margin:0">This also copies the card list. If it opens inside this app, tap the compass to open it in Safari. Sign in there, then type <b>Cart loader</b> in Safari\u2019s address bar and tap the bookmark; if it asks, paste the list. Adding sets each copy aside for you, so only load what you\u2019ll buy. <button type="button" class="planlink" data-loader>Set up the Cart loader</button></small>`}
 function sfCartLinks(dom,items){const v=items.filter(x=>x.vid);if(!v.length)return sfLoaderBtn(dom,items)||'<small class="note" style="flex-basis:100%;margin:0">This shop needs you signed in to add cards, so add them from each card\u2019s link.</small>';const parts=[];for(let i=0;i<v.length;i+=180)parts.push(v.slice(i,i+180));
-  return parts.map((p,i)=>`<a class="pri" href="https://${esc(dom)}/cart/${p.map(x=>x.vid+':1').join(',')}?storefront=true" target="_blank" rel="noopener">${parts.length>1?`Cart part ${i+1} of ${parts.length} (${p.length})`:`Open cart (${p.length} cards)`}</a>`).join('')+(parts.length>1?'<small class="note" style="flex-basis:100%;margin:0">Each part replaces the cart on their site, so check out one part before opening the next.</small>':'')}
+  return parts.map((p,i)=>`<a class="pri" href="https://${esc(dom)}/cart/${p.map(x=>x.vid+':'+(x.n||1)).join(',')}?storefront=true" target="_blank" rel="noopener">${parts.length>1?`Cart part ${i+1} of ${parts.length} (${p.length})`:`Open cart (${p.length} cards)`}</a>`).join('')+(parts.length>1?'<small class="note" style="flex-basis:100%;margin:0">Each part replaces the cart on their site, so check out one part before opening the next.</small>':'')}
 // record a Store finder order in one go: owned, what you paid (the shop's price), condition, and today's date (counts toward this week's budget)
 let sfUndo=null;
 function sfMarkBought(items,shop){
-  sfUndo=items.map(x=>({id:x.id,state:state[x.id],paid:paid[x.id],cond:cond[x.id],bd:bd[x.id]}));
+  sfUndo=items.map(x=>({id:x.id,state:state[x.id],paid:paid[x.id],cond:cond[x.id],bd:bd[x.id],qty:qty[x.id]}));
   window.binderBulk=Date.now();const day=ymd(new Date());
-  for(const x of items){state[x.id]='owned';paid[x.id]=x.price;cond[x.id]=x.cond;bd[x.id]=day}
+  for(const x of items){if(qty[x.id])setQty(x.id,qW(x.id),qH(x.id)+(x.n||1));state[x.id]='owned';paid[x.id]=x.price;cond[x.id]=x.cond;bd[x.id]=day}
   cache();refresh();
-  const tot=items.reduce((a,x)=>a+x.price,0),msg=document.getElementById('sfMsg');
+  const tot=items.reduce((a,x)=>a+x.price*(x.n||1),0),msg=document.getElementById('sfMsg');
   msg.innerHTML=`Marked ${items.length} card${items.length===1?'':'s'} from ${esc(shop)} as owned, ${usd.format(tot)} in all. <button type="button" class="planlink" id="sfUndoBtn">Undo</button>`;msg.hidden=false;
   document.getElementById('sfUndoBtn').onclick=()=>{if(!sfUndo)return;window.binderBulk=Date.now();
-    for(const u of sfUndo){for(const [m,k] of [[state,'state'],[paid,'paid'],[cond,'cond'],[bd,'bd']]){if(u[k]==null)delete m[u.id];else m[u.id]=u[k]}}
+    for(const u of sfUndo){for(const [m,k] of [[state,'state'],[paid,'paid'],[cond,'cond'],[bd,'bd'],[qty,'qty']]){if(u[k]==null)delete m[u.id];else m[u.id]=u[k]}}
     sfUndo=null;cache();refresh();msg.textContent='Undone.';setTimeout(()=>{msg.hidden=true},3000)}}
 function sfShops(D){const ae=document.activeElement;if(ae&&ae.closest&&ae.closest('#sfShops')&&ae.dataset.disc!=null)return;   // don't redraw under the discount box being typed in
   const mine=sfMine(),known=new Map((D.s||[]).map(s=>[s[0],s]));
@@ -1569,6 +1579,10 @@ function srchTxt(c){const s=S[c[2]];return isSealed(c)?c[1]:c[1]+' '+s[0]+' '+c[
 document.getElementById('dvLinksSold').addEventListener('click',e=>{const a=e.target.closest('a[data-copy]');if(!a)return;const t=a.dataset.copy,n=document.getElementById('dvCopied');
   const done=()=>{if(n)n.textContent='Copied \u201c'+t+'\u201d. Paste it into the search box on '+(a.href.includes('alt.xyz')?'Alt':'Card Ladder')+'.'};
   try{if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(done,()=>{});else{const x=document.createElement('textarea');x.value=t;document.body.appendChild(x);x.select();document.execCommand('copy');x.remove();done()}}catch(err){}});
+function dvQty(c){const w=qW(c[0]),h=qH(c[0]),n=need(c[0]);document.getElementById('dvQW').textContent=w;document.getElementById('dvQH').textContent=h;
+  document.getElementById('dvQNote').textContent=w>1?(n?`You still need ${n} more. The buy list, Store finder and TCGplayer cart ask for ${n===1?'that copy':'all '+n}.`:`You have all ${w}.`):'Want more than one? Tap + next to Want.'}
+document.getElementById('dvQtyWrap').addEventListener('click',e=>{const b=e.target.closest('button[data-q]');if(!b||!cur)return;const id=cur[0],d=+b.dataset.q.slice(1);
+  if(b.dataset.q[0]==='w')setQty(id,qW(id)+d,qH(id));else setQty(id,qW(id),qH(id)+d);cache();dvQty(cur);refresh()});
 function openDetail(c){
   cur=c;const s=S[c[2]],im=document.getElementById('lbImg');
   im.src='';im.alt=c[1];im.src=img(c,true);
@@ -1593,6 +1607,7 @@ function openDetail(c){
   const L=c[6]&&H.latest[c[6]];
   const kv=(a)=>a.map(([k,v])=>`<div><span>${k}</span><b>${v}</b></div>`).join('');
   document.getElementById('dvList').innerHTML=L?kv([['Lowest',money(L[0])],['Median',money(L[1])],['Highest',money(L[2])],['Direct low',money(L[4])]]):'<p class="note">TCGplayer has no listing data for this card.</p>';
+  dvQty(c);
   const st=state[c[0]],pp=paid[c[0]],mine=document.getElementById('dvMineWrap');
   mine.hidden=st!=='owned';
   if(st==='owned'){const g=(pp!=null&&c[5]!=null)?c[5]-pp:null;document.getElementById('dvMine').innerHTML=kv([['Condition',(CONDS.find(x=>x[0]===cond[c[0]])||['','—'])[1]],['Paid',pp!=null?money(pp):'—'],['Market',money(c[5])],['Gain / loss',g==null?'—':`<span class="${g>=0?'up':'down'}">${sgn(g)}</span>`],['Return',g==null||!pp?'—':`<span class="${g>=0?'up':'down'}">${pct(g/pp*100)}</span>`]])}
@@ -1737,12 +1752,12 @@ async function openCart(cards,what){
   const me=await meLines(),dlg=document.getElementById('cartDlg');
   const ok=[],miss=[];for(const c of cards)(me[c[0]]?ok:miss).push(c);
   const base='https://www.tcgplayer.com/massentry?productline=Pokemon&c=',parts=[];let cur=[],len=0;
-  for(const c of ok){const t=encodeURIComponent('1 '+me[c[0]]);if(cur.length&&(len+t.length+6>5200||cur.length>=60)){parts.push(cur);cur=[];len=0}cur.push(c);len+=t.length+6}
+  for(const c of ok){const t=encodeURIComponent(Math.max(1,need(c[0]))+' '+me[c[0]]);if(cur.length&&(len+t.length+6>5200||cur.length>=60)){parts.push(cur);cur=[];len=0}cur.push(c);len+=t.length+6}
   if(cur.length)parts.push(cur);
   const val=a=>a.reduce((x,c)=>x+(c[5]||0),0);
   document.getElementById('cartSum').textContent=cards.length?`${cards.length} item${cards.length===1?'':'s'} from ${what}, about ${usd.format(val(cards))} at market price.`:`There's nothing to buy in ${what}.`;
   document.getElementById('cartCond').textContent=buyCond()==='NM'?'Near Mint':buyCond()==='any'?'the conditions you’ll accept':'Near Mint and Lightly Played';
-  document.getElementById('cartBtns').innerHTML=parts.map((p,i)=>`<a href="${base+p.map(c=>encodeURIComponent('1 '+me[c[0]])).join('%7C%7C')}" target="_blank" rel="noopener">${parts.length>1?`Part ${i+1} of ${parts.length}: `:'Open Mass Entry with '}${p.length} card${p.length===1?'':'s'} · ~${usd0.format(val(p))}</a>`).join('');
+  document.getElementById('cartBtns').innerHTML=parts.map((p,i)=>`<a href="${base+p.map(c=>encodeURIComponent(Math.max(1,need(c[0]))+' '+me[c[0]])).join('%7C%7C')}" target="_blank" rel="noopener">${parts.length>1?`Part ${i+1} of ${parts.length}: `:'Open Mass Entry with '}${p.length} card${p.length===1?'':'s'} · ~${usd0.format(val(p))}</a>`).join('');
   document.getElementById('cartBtns').onclick=e=>{const a=e.target.closest('a');if(a)setTimeout(()=>a.classList.add('done'),300)};
   document.getElementById('cartMiss').innerHTML=miss.length?`<p class="note">${miss.length===1?'This one needs':'These need'} adding by hand (sealed products and a few cards Mass Entry can’t match):</p><ul>${miss.map(c=>`<li><a href="${link(c)}" target="_blank" rel="noopener">${esc(c[1])}</a> <small>${esc(S[c[2]][0])}</small></li>`).join('')}</ul>`:'';
   {const sc=cards.filter(c=>c[6]),el=document.getElementById('cartSeller');
@@ -1810,7 +1825,7 @@ function renderPlan(){
    document.getElementById('planEvSet').innerHTML=opts.map(id=>`<option value="${id}">${esc(S[id][0])} (${S[id][2].slice(0,4)})</option>`).join('')}
   const wk=new Date(M.week+'T12:00:00');document.getElementById('planWeek').textContent=`Week of ${wk.toLocaleDateString('en-US',{month:'short',day:'numeric'})}. Picks are ranked on price vs recent averages, 6-month direction, how fast it sells, and how many are listed.`;
   // goal choices: list cards and missing cards over the weekly spend
-  const gsel=document.getElementById('pGoal'),goalPool=C.concat(E).filter(c=>c[5]!=null&&c[5]>M.spend&&state[c[0]]!=='owned'&&(onAnyList(c[0])||c[0]===cfg.goal)).sort((a,b)=>b[5]-a[5]).slice(0,60);
+  const gsel=document.getElementById('pGoal'),goalPool=C.concat(E).filter(c=>c[5]!=null&&c[5]>M.spend&&need(c[0])>0&&(onAnyList(c[0])||c[0]===cfg.goal)).sort((a,b)=>b[5]-a[5]).slice(0,60);
   gsel.innerHTML='<option value="">Nothing specific</option>'+goalPool.map(c=>`<option value="${c[0]}"${c[0]===cfg.goal?' selected':''}>${esc(c[1])} · ${money(c[5])}</option>`).join('')+(goalPool.length?'':'<option disabled>Add pricier cards to a list to pick one</option>');
   const goal=cfg.goal&&byId[cfg.goal];
   const st=(k,v,bar)=>`<div><span>${k}</span><b>${v}</b>${bar==null?'':`<div class="bar"><i style="width:${Math.max(0,Math.min(100,bar))}%"></i></div>`}</div>`;
@@ -1818,7 +1833,7 @@ function renderPlan(){
     (goal?st('Saving for '+goal[1],goal[5]!=null?`${Math.min(100,Math.round(M.fund/goal[5]*100))}% · ${M.fund>=goal[5]?'ready':Math.ceil((goal[5]-M.fund)/Math.max(1,M.reserve+(pc('roll')?M.spend*0.3:0)))+' wk'}`:'—',goal[5]?M.fund/goal[5]*100:0):'');
   // candidates
   let pool=C.slice();if(pc('etb'))pool=pool.concat(E);
-  pool=pool.filter(c=>state[c[0]]!=='owned'&&!bd[c[0]]&&(scope!=='lists'||onAnyList(c[0]))&&(c[5]??0)>=3);
+  pool=pool.filter(c=>need(c[0])>0&&!bd[c[0]]&&(scope!=='lists'||onAnyList(c[0]))&&(c[5]??0)>=3);
   if(scope==='all')pool=C.concat(pc('etb')?E:[]).filter(c=>!bd[c[0]]&&(c[5]??0)>=3);
   pool=pool.filter(c=>!tooNew(c));   // sets released in the last few months
   const scored=pool.map(planScore).filter(Boolean).sort((a,b)=>b.sc-a.sc);
@@ -1893,9 +1908,9 @@ function autoBackup(why){try{const own=Object.values(state).filter(v=>v==='owned
   list.unshift({t:new Date().toISOString(),why,owned:own,state,paid,cond,lists,lm});localStorage.setItem('binder-autobackup',JSON.stringify(list.slice(0,8)))}catch(e){}}
 autoBackup('app opened');
 window.binderStore={
-  get:()=>({state:{...state},paid:{...paid},cond:{...cond},lists:{...lists},lm:{...lm},bd:{...bd},cfg:{...cfg}}),
+  get:()=>({state:{...state},paid:{...paid},cond:{...cond},lists:{...lists},lm:{...lm},bd:{...bd},cfg:{...cfg},qty:{...qty}}),
   backup:autoBackup,
-  set:(s,p,c,l,m,b,g)=>{state={...s};paid={...p};cond={...c};if(l){lists={...l};lm={...(m||{})}}if(b)bd={...b};if(g)cfg={...g};cache(true);
+  set:(s,p,c,l,m,b,g,q)=>{state={...s};paid={...p};cond={...c};if(l){lists={...l};lm={...(m||{})}}if(b)bd={...b};if(g)cfg={...g};if(q)qty={...q};cache(true);
     if(document.getElementById('listDlg').open&&ldCard)ldDraw();
     const ae=document.activeElement;if(ae&&ae.matches&&ae.matches('input.paid,input[type=number]')&&ae.closest('.row')){renderStats();tabCounts();return}
     refresh()},

@@ -1,7 +1,7 @@
 // Chase Card Binder - sync between devices (Firebase Auth + Firestore) and installable-app setup.
 // The binder keeps working on its own if any of this fails; sync just lights up when it can.
 const FB = 'https://www.gstatic.com/firebasejs/10.12.2/';
-const KEYS = ['state', 'paid', 'cond', 'lists', 'lm', 'bd', 'cfg'];
+const KEYS = ['state', 'paid', 'cond', 'lists', 'lm', 'bd', 'cfg', 'qty'];
 const $ = id => document.getElementById(id);
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
@@ -15,7 +15,7 @@ function ui(s, label) {
 }
 
 // ---- helpers: three-way merge of {state, paid, cond, lists, lm} maps ----
-const empty = () => ({ state: {}, paid: {}, cond: {}, lists: {}, lm: {}, bd: {}, cfg: {} });
+const empty = () => ({ state: {}, paid: {}, cond: {}, lists: {}, lm: {}, bd: {}, cfg: {}, qty: {} });
 function norm(d) {
   const o = empty();
   if (!d) return o;
@@ -27,6 +27,7 @@ function norm(d) {
     else if (k === 'cfg' && ((typeof v === 'number' && isFinite(v)) || (typeof v === 'string' && v.length < 600))) o.cfg[id] = v;
     else if (k === 'paid' && typeof v === 'number' && isFinite(v) && v >= 0) o.paid[id] = v;
     else if (k === 'cond' && typeof v === 'string' && v) o.cond[id] = v;
+    else if (k === 'qty' && typeof v === 'string' && /^\d{1,2}\/\d{1,2}$/.test(v)) o.qty[id] = v;   // copies: "want/have"
   }
   return o;
 }
@@ -40,7 +41,7 @@ function diff(a, b) {
   return n ? c : null;
 }
 function apply(base, ch) {
-  const o = { state: { ...base.state }, paid: { ...base.paid }, cond: { ...base.cond }, lists: { ...base.lists }, lm: { ...base.lm }, bd: { ...base.bd }, cfg: { ...base.cfg } };
+  const o = { state: { ...base.state }, paid: { ...base.paid }, cond: { ...base.cond }, lists: { ...base.lists }, lm: { ...base.lm }, bd: { ...base.bd }, cfg: { ...base.cfg }, qty: { ...(base.qty || {}) } };
   if (ch) for (const k of KEYS) for (const [id, v] of Object.entries(ch[k])) { if (v === null) delete o[k][id]; else o[k][id] = v; }
   return o;
 }
@@ -123,7 +124,7 @@ async function start() {
   let lastShared = '';
   function shareAlerts() {
     if (!uid) return;
-    const d = store.get(), owned = Object.keys(d.state).filter(id => d.state[id] === 'owned').sort();
+    const d = store.get(), more = id => { const q = (d.qty || {})[id]; return q && +q.split('/')[0] > +q.split('/')[1]; }, owned = Object.keys(d.state).filter(id => d.state[id] === 'owned' && !more(id)).sort();
     const c = d.cfg || {}, pick = {};
     for (const k of ['alertOn', 'alertPct', 'lowMin', 'lowPct', 'lpOn', 'lpMin', 'lpPct', 'bad', 'cheapN', 'cheapMax', 'liveMin', 'liveMax', 'stores', 'newMo']) if (c[k] != null) pick[k] = c[k];
     const body = JSON.stringify({ o: owned, c: pick });
@@ -157,7 +158,7 @@ async function start() {
         mine = diff(empty(), local);
       }
       const merged = apply(remote, mine);
-      if (!same(merged, local)) { store.backup && store.backup('before sync'); store.set(merged.state, merged.paid, merged.cond, merged.lists, merged.lm, merged.bd, merged.cfg); }
+      if (!same(merged, local)) { store.backup && store.backup('before sync'); store.set(merged.state, merged.paid, merged.cond, merged.lists, merged.lm, merged.bd, merged.cfg, merged.qty); }
       base = remote; saveBase(uid, base); lastSync = new Date(); shareAlerts();
       if (mine && !same(merged, remote)) schedule(); else status();
     }, err => { console.warn('Sync listener error', err); ui('off', 'Sync paused'); });
