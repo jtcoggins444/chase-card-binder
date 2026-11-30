@@ -1,20 +1,20 @@
 {
- "updated": "2026-11-23",
+ "updated": "2026-11-30",
  "note": "Supply events that affect prices: reprints, restock waves and new products containing packs of existing sets. Updated weekly by a scheduled check; you can also add sets in the app. level: confirmed | reported | rumored.",
  "sets": {
   "zsv10pt5": {
    "type": "reprint",
    "level": "confirmed",
-   "when": "Dec 4, 2026 + reported reprint",
-   "note": "Unova Heavy Hitters Premium Collection (6 Black Bolt + 6 White Flare packs per box) releases Dec 4, 2026. Collectors also report a wider English reprint in stores (not officially announced).",
-   "src": "https://pokemon.cardsrealm.com/en-au/articles/pokemon-tcg-unova-heavy-hitters-arrives-in-december-2026"
+   "when": "Dec 4, 2026 (early at B&N; Walmart Nov 30)",
+   "note": "Unova Heavy Hitters Premium Collection (6 Black Bolt + 6 White Flare packs per box) releases Dec 4, 2026, moving from a Costco exclusive to general retail; Walmart listed it for Cyber Monday (Nov 30) and Barnes & Noble already has it on shelves.",
+   "src": "https://cardwire.com/calendar/pokemon"
   },
   "rsv10pt5": {
    "type": "reprint",
    "level": "confirmed",
-   "when": "Dec 4, 2026 + reported reprint",
-   "note": "Unova Heavy Hitters Premium Collection (6 Black Bolt + 6 White Flare packs per box) releases Dec 4, 2026. Collectors also report a wider English reprint in stores (not officially announced).",
-   "src": "https://pokemon.cardsrealm.com/en-au/articles/pokemon-tcg-unova-heavy-hitters-arrives-in-december-2026"
+   "when": "Dec 4, 2026 (early at B&N; Walmart Nov 30)",
+   "note": "Unova Heavy Hitters Premium Collection (6 Black Bolt + 6 White Flare packs per box) releases Dec 4, 2026, moving from a Costco exclusive to general retail; Walmart listed it for Cyber Monday (Nov 30) and Barnes & Noble already has it on shelves.",
+   "src": "https://cardwire.com/calendar/pokemon"
   },
   "sv10": {
    "type": "reprint",
@@ -29,13 +29,6 @@
    "when": "ongoing 2026 (ETB drops Oct 22–Nov 8)",
    "note": "Prismatic Evolutions ETBs keep getting reprinted: Best Buy ran more invite drops on Oct 30 and Nov 8, 2026, and Walmart included Prismatic products in its Nov 4 drawing.",
    "src": "https://restockd.app/pokemon-news"
-  },
-  "me2pt5": {
-   "type": "reprint",
-   "level": "confirmed",
-   "when": "2026 (tins Aug 28, 2026)",
-   "note": "Ascended Heroes chase cards fell sharply after heavy printing (top SIRs about $1,300 in May to $850–900 by late Sept 2026), and Ascended Heroes tins added more packs on Aug 28, 2026.",
-   "src": "https://www.beckett.com/news/pokemon-tcg-ascended-heroes-tins-arrive-august-28-what-collectors-need-to-know/"
   },
   "me5": {
    "type": "reprint",
@@ -62,8 +55,8 @@
    "type": "reprint",
    "level": "confirmed",
    "when": "Nov 2026 restocks + Dec 4, 2026",
-   "note": "30th Celebration Ultra-Premium Collections keep restocking (Target Nov 6, Amazon Nov 18, 2026), and the Binder Collection plus Sylveon ex and Greninja ex Tins add more packs on Dec 4, 2026.",
-   "src": "https://restockd.app/products/pokemon-tcg-30th-celebration-ultra-premium-collection"
+   "note": "30th Celebration products keep restocking (Target Nov 28 drop with tins; Walmart listed Ultra-Premium Collections, tin bundles and the Binder for Cyber Monday Nov 30), and the Binder Collection plus Sylveon ex and Greninja ex Tins add more packs on Dec 4, 2026.",
+   "src": "https://boosterbulletin.com/pokemon/black-friday-cyber-monday-2026/"
   }
  }
 }
