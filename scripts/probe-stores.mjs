@@ -1,13 +1,12 @@
-// One-off: find Rookie Legends' site and any Black Friday sale text.
+// One-off: regular-art Tag Team GX cards (inside the set's numbering) in the Sun & Moon sets, with market prices.
 import { writeFileSync, mkdirSync } from 'node:fs';
 mkdirSync('probe', { recursive: true });
-const H = { 'User-Agent': 'Mozilla/5.0 (personal collection tool)' };
-const txt = h => h.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/gi, ' ').replace(/<[^>]+>/g, ' ').replace(/&nbsp;|&amp;|&#\d+;/g, ' ').replace(/\s+/g, ' ');
-const out = {};
-for (const d of ['rookielegends.com', 'www.rookielegends.com', 'rookielegendstcg.com', 'rookielegends.store', 'rookielegendscards.com', 'shoprookielegends.com', 'rookie-legends.com', 'rookielegends.shop']) {
-  try { const r = await fetch('https://' + d + '/', { headers: H, signal: AbortSignal.timeout(15000) }); const h = await r.text(); const t = txt(h);
-    let meta = null; try { const m = await fetch('https://' + d + '/meta.json', { headers: H, signal: AbortSignal.timeout(10000) }); if (m.ok) meta = await m.json(); } catch (e) {}
-    out[d] = { s: r.status, url: r.url, title: (h.match(/<title>([^<]*)/i) || [])[1], meta: meta && { name: meta.name, city: meta.city, country: meta.country, pub: meta.published_products_count }, sale: [...new Set((t.match(/.{0,120}(black friday|cyber|bfcm|% off|use code|promo code|sitewide|storewide|store credit|cash ?back).{0,180}/gi) || []))].slice(0, 10), head: t.slice(0, 600) };
-  } catch (e) { out[d] = String(e).slice(0, 100); }
+const get = async u => { try { return await (await fetch(u, { headers: { 'User-Agent': 'binder-bot' } })).json(); } catch (e) { return { results: [] }; } };
+const groups = ((await get('https://tcgcsv.com/tcgplayer/3/groups')).results || []).filter(g => /^SM\d*\s*-|Team Up|Unbroken Bonds|Unified Minds|Cosmic Eclipse|Hidden Fates/i.test(g.name) && !/promo|deck|trainer kit/i.test(g.name));
+const out = { groups: groups.map(g => [g.groupId, g.name]), cards: [] };
+for (const g of groups) {
+  const P = (await get(`https://tcgcsv.com/tcgplayer/3/${g.groupId}/products`)).results || [];
+  const pr = new Map(); for (const y of ((await get(`https://tcgcsv.com/tcgplayer/3/${g.groupId}/prices`)).results || [])) { const o = pr.get(y.productId); if (!o || y.subTypeName === 'Holofoil') pr.set(y.productId, y.marketPrice); }
+  for (const p of P) { const e = Object.fromEntries((p.extendedData || []).map(z => [z.name, z.value])); if (e.Number && / & /.test(p.name) && /GX/.test(p.name)) out.cards.push([g.groupId, g.name, p.productId, p.name, e.Number, e.Rarity, pr.get(p.productId) ?? null]); }
 }
-writeFileSync('probe/stores.json', JSON.stringify(out, null, 1));
+writeFileSync('probe/stores.json', JSON.stringify(out));
