@@ -3,7 +3,7 @@ import { writeFileSync, mkdirSync } from 'node:fs';
 mkdirSync('probe', { recursive: true });
 const get = async u => { for (let i = 0; i < 3; i++) { try { const r = await fetch(u, { headers: { 'User-Agent': 'binder-bot' } }); if (r.ok) return await r.json(); } catch (e) {} await new Promise(r => setTimeout(r, 800)); } return { results: [] }; };
 const groups = (await get('https://tcgcsv.com/tcgplayer/3/groups')).results || [];
-const RX = /shining|amazing|prism|break|radiant|ace spec|star|legend|prime|lv\.x|crystal/i;
+const RX = /shin|shiny/i;
 const out = { cards: [], rar: {} };
 for (const g of groups) {
   if (/japan|promo|deck|kit|jumbo/i.test(g.name)) continue;
