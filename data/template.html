@@ -483,10 +483,10 @@ dialog.sd::backdrop{background:rgb(0 0 0 / .6)}
     <div class="herocards" id="heroCards" aria-label="Featured cards. Swipe, or tap a side card, to bring it to the front."></div>
   </header>
   <nav class="tabs" role="tablist" aria-label="Views">
-    <button type="button" role="tab" id="tabBtnOwned" data-tab="owned" aria-selected="true">My Binder <span class="tabn" id="nOwned"></span></button>
+    <button type="button" role="tab" id="tabBtnOwned" data-tab="owned" aria-selected="false" hidden>My Binder <span class="tabn" id="nOwned"></span></button>
     <button type="button" role="tab" id="tabBtnWant" data-tab="want" aria-selected="false">Lists <span class="tabn" id="nWant"></span></button>
     <button type="button" role="tab" id="tabBtnAll" data-tab="all" aria-selected="false">All Cards</button>
-    <button type="button" role="tab" id="tabBtnEtb" data-tab="etb" aria-selected="false">Sealed <span class="tabn" id="nEtb"></span></button>
+    <button type="button" role="tab" id="tabBtnEtb" data-tab="etb" aria-selected="false" hidden>Sealed <span class="tabn" id="nEtb"></span></button>
     <button type="button" role="tab" id="tabBtnMovers" data-tab="movers" aria-selected="false">Movers</button>
     <button type="button" role="tab" id="tabBtnBinders" data-tab="binders" aria-selected="false">Binders</button>
   </nav>
@@ -1543,7 +1543,8 @@ let HERO=HEROES[0];
   document.addEventListener('visibilitychange',go);
   if('IntersectionObserver' in window)new IntersectionObserver(es=>{seen=es[es.length-1].isIntersecting;go()}).observe(cv);
   function loop(t){if(!on()){run=false;return}if(t-last>=33){last=t;draw(t)}requestAnimationFrame(loop)}go()})();
-function showTab(name){if(name==='binder')name='all';if(!['owned','want','all','etb','movers','binders'].includes(name))name='owned';
+function showTab(name){if(name==='binder'||name==='owned'||name==='etb')name='all';   // My Binder and Sealed were retired: the Binders tab and the All Cards owned filter cover them
+  if(!['want','all','movers','binders'].includes(name))name='all';
   const mv=name==='movers',bdv=name==='binders';document.getElementById('tabBinder').hidden=mv||bdv;document.getElementById('tabMovers').hidden=!mv;document.getElementById('tabBinders').hidden=!bdv;
   document.querySelectorAll('.tabs button[data-tab]').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===name));
   try{localStorage.setItem('binder-tab',name)}catch(e){};
@@ -1562,7 +1563,7 @@ document.getElementById('tabMovers').addEventListener('click',e=>{
   const th=e.target.closest('.th');if(th){openDetail(byId[th.closest('li').dataset.id]);return}
   const st=e.target.closest('li.mvset');if(st){const q=document.getElementById('q');q.value=S[st.dataset.set][0];f.q=q.value;showTab('all');window.scrollTo({top:document.getElementById('binder').offsetTop-80})}});
 document.getElementById('tabMovers').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('li.mvset'))e.target.click()});
-{let tb='owned';try{tb=(location.hash||'').slice(1)||localStorage.getItem('binder-tab')||(C.some(c=>state[c[0]]==='owned')?'owned':'all')}catch(e){};showTab(tb)}
+{let tb='owned';try{tb=(location.hash||'').slice(1)||localStorage.getItem('binder-tab')||'all'}catch(e){};showTab(tb)}
 binder.addEventListener('change',e=>{
   const cs=e.target.closest('select.cond');if(cs){const id=cs.closest('.row').dataset.id;if(cs.value)cond[id]=cs.value;else delete cond[id];cache();const a=cs.closest('.row').querySelector('.nm a');if(a)a.href=link(byId[id]);return}
   const inp=e.target.closest('.paid input');if(!inp)return;savePaid(inp);
