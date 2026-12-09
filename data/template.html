@@ -291,7 +291,20 @@ button.planlink{background:none;border:0;padding:0;cursor:pointer}
 .sfshop{border-top:1px solid var(--line);padding:10px 0}.sfshop h4{margin:0 0 2px;font:700 .95rem var(--f-body);display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}.sfshop h4 small{font-weight:500;color:var(--muted)}
 .sfshop ol{margin:6px 0 0 18px;padding:0;font-size:.84rem;columns:2 220px;column-gap:18px}.sfshop li{break-inside:avoid;margin:2px 0}.sfshop li small{color:var(--muted)}.sfshop .over{color:var(--down)}
 .sfmsg{background:var(--want-bg);color:var(--ink);border-radius:8px;padding:8px 10px;margin:8px 0 0}.sfshop li input{margin:0 4px 0 0;vertical-align:middle}
-.cartsub{font-size:1rem;margin:16px 0 4px}.qtyb{display:inline-block;margin-left:6px;padding:0 6px;border-radius:999px;font:700 .72rem var(--f-mono);background:var(--line);color:var(--ink);vertical-align:1px}.qtyrow{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}.qtyrow span{display:inline-flex;align-items:center;gap:6px}.qtyrow button{min-width:34px;height:34px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:700 1rem var(--f-body);cursor:pointer}.qtyrow b{min-width:1.4em;text-align:center}.cartsub{margin:10px 0 2px;font-size:.9rem}.sfbtns{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}.sfbtns a.pri{color:var(--accent-ink);background:var(--accent);border-color:var(--accent)}.sfbtns button,.sfbtns a{font:700 .8rem var(--f-body);color:var(--accent);background:none;border:1px solid var(--line);border-radius:8px;padding:6px 10px;cursor:pointer;text-decoration:none}
+.cartsub{font-size:1rem;margin:16px 0 4px}.bdbar{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}.bdbar button{min-width:38px;height:34px;padding:0 10px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:600 .85rem var(--f-body);cursor:pointer}.bdbar button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.bdsum{margin:0 0 10px;font-size:.9rem;color:var(--muted)}.bdsum b{color:var(--ink)}
+.bdpages{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:14px}
+.bdpage{border:1px solid var(--line);border-radius:12px;padding:8px;background:var(--panel)}.bdpage h4{margin:0 0 6px;font:600 .8rem var(--f-body);color:var(--muted);display:flex;justify-content:space-between}
+.bdgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.bslot{position:relative;aspect-ratio:63/88;border-radius:6px;overflow:hidden;border:0;padding:0;background:var(--line);cursor:pointer;display:block;width:100%}
+.bslot img{width:100%;height:100%;object-fit:cover;display:block}
+.bslot.miss img{opacity:.28;filter:grayscale(1)}
+.bslot .bn{position:absolute;left:0;right:0;bottom:0;padding:2px 3px;font:600 .58rem/1.15 var(--f-body);color:#fff;background:linear-gradient(transparent,rgba(0,0,0,.75));text-align:left}
+.bslot.miss .bn{color:var(--ink);background:none}
+.bslot .bset{position:absolute;left:3px;top:3px;right:16px;padding:1px 4px;border-radius:4px;font:700 .55rem/1.2 var(--f-body);background:var(--accent);color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
+.bslot.empty{background:transparent;border:1px dashed var(--line);cursor:default}
+.bslot.own::after{content:'';position:absolute;right:4px;top:4px;width:8px;height:8px;border-radius:50%;background:#2e9e5b;box-shadow:0 0 0 1.5px #fff}
+.qtyb{display:inline-block;margin-left:6px;padding:0 6px;border-radius:999px;font:700 .72rem var(--f-mono);background:var(--line);color:var(--ink);vertical-align:1px}.qtyrow{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}.qtyrow span{display:inline-flex;align-items:center;gap:6px}.qtyrow button{min-width:34px;height:34px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:700 1rem var(--f-body);cursor:pointer}.qtyrow b{min-width:1.4em;text-align:center}.cartsub{margin:10px 0 2px;font-size:.9rem}.sfbtns{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}.sfbtns a.pri{color:var(--accent-ink);background:var(--accent);border-color:var(--accent)}.sfbtns button,.sfbtns a{font:700 .8rem var(--f-body);color:var(--accent);background:none;border:1px solid var(--line);border-radius:8px;padding:6px 10px;cursor:pointer;text-decoration:none}
 .sfsetera{font:700 .7rem var(--f-body);text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin:8px 0 2px}#sfSetDD{min-width:0}
 .sfdisc{margin-left:6px;font-size:.8rem}.sfdisc input{width:3.4em;margin:0 3px}
 .sfstores{margin-top:12px;font-size:.88rem}.sfstores summary{cursor:pointer;font-weight:700}#sfShops div{margin:4px 0}
@@ -475,6 +488,7 @@ dialog.sd::backdrop{background:rgb(0 0 0 / .6)}
     <button type="button" role="tab" id="tabBtnAll" data-tab="all" aria-selected="false">All Cards</button>
     <button type="button" role="tab" id="tabBtnEtb" data-tab="etb" aria-selected="false">Sealed <span class="tabn" id="nEtb"></span></button>
     <button type="button" role="tab" id="tabBtnMovers" data-tab="movers" aria-selected="false">Movers</button>
+    <button type="button" role="tab" id="tabBtnBinders" data-tab="binders" aria-selected="false">Binders</button>
   </nav>
   <div id="tabBinder" role="tabpanel">
   <p class="viewintro" id="viewIntro"></p>
@@ -580,6 +594,12 @@ dialog.sd::backdrop{background:rgb(0 0 0 / .6)}
     <span id="backupMsg" class="save" role="status"></span>
   </div>
   <div id="binder"></div>
+  </div>
+  <div id="tabBinders" role="tabpanel" aria-labelledby="tabBtnBinders" hidden>
+    <p class="viewintro">Your physical binders, page by page: each page is 3 rows of 3. Cards you own are in full color with a green dot; the rest are faded so you can see the gaps. Tap a card for its details.</p>
+    <div class="bdbar" id="bdBar" role="group" aria-label="Binder"></div>
+    <p class="bdsum" id="bdSum"></p>
+    <div class="bdpages" id="bdPages"></div>
   </div>
   <div id="tabMovers" role="tabpanel" aria-labelledby="tabBtnMovers" hidden>
     <section class="mvsec plan" id="plan">
@@ -836,6 +856,33 @@ function renderBuy(){
 }
 function chgSpan(c,days){const s=series(c);if(s.length<2)return null;const last=s[s.length-1],cut=days?last[0]-days*864e5+12*36e5:-Infinity;let base=null;for(const p of s){if(p[0]<=cut&&p!==last)base=p;else if(p[0]>cut)break}
   if(!base)base=s[0];if(base===last||!base[1])return null;return {from:base[1],to:last[1],abs:last[1]-base[1],pct:(last[1]-base[1])/base[1]*100,since:base[0]}}
+// ---- Binders: the physical binder layout, page by page ----
+let BD=null,bdCur=0;try{bdCur=+localStorage.getItem('binder-bdCur')||0}catch(e){}
+function bdLoad(){if(BD)return Promise.resolve(BD);return fetch('data/binders.json',{cache:'no-cache'}).then(r=>r.ok?r.json():[]).then(j=>BD=j).catch(()=>BD=[])}
+const bdNum=(x,y)=>{const p=numKey(x),q=numKey(y);return p[0].localeCompare(q[0])||p[1]-q[1]||p[2].localeCompare(q[2])};
+function bdLayout(b){const slots=[];let pos=0;   // same rules as the binder setup: blank row between sets ("rules"), new row per set ("rows"), or straight on ("tight")
+  b.s.forEach((sid,i)=>{const cards=C.filter(c=>c[2]===sid).sort(bdNum);
+    if(i&&b.m!=='tight')pos=Math.ceil(pos/3)*3+(b.m==='rules'?3:0);
+    cards.forEach((c,j)=>{slots[pos+j]={c,first:j===0}});pos+=cards.length});
+  return {slots,used:pos}}
+async function renderBinders(){const B=await bdLoad(),bar=document.getElementById('bdBar'),out=document.getElementById('bdPages'),sum=document.getElementById('bdSum');
+  if(!B.length){out.innerHTML='<p class="note">No binder setup yet.</p>';return}
+  if(bdCur>=B.length)bdCur=0;
+  bar.innerHTML=B.map((b,i)=>`<button type="button" data-bd="${i}" aria-pressed="${i===bdCur}" title="${esc(b.t)}">${i+1}</button>`).join('');
+  const b=B[bdCur],L=bdLayout(b),cards=L.slots.filter(Boolean),own=cards.filter(x=>state[x.c[0]]==='owned').length,pages=Math.max(1,Math.ceil(Math.max(L.used,1)/9)),cap=252;
+  const val=cards.filter(x=>state[x.c[0]]!=='owned').reduce((t,x)=>t+(x.c[5]||0),0);
+  sum.innerHTML=`<b>Binder ${bdCur+1}: ${esc(b.t)}</b> · ${b.s.map(id=>esc(S[id][0])).join(', ')}<br>${own} of ${cards.length} cards in place · ${cards.length-own} to go (${usd.format(val)} at market) · ${L.used>cap?`<span class="over">${L.used-cap} cards over the 252 slots</span>`:`${cap-L.used} slots free`}`;
+  let h='';
+  for(let pg=0;pg<pages;pg++){let n=0,o=0;for(let k=0;k<9;k++){const x=L.slots[pg*9+k];if(x){n++;if(state[x.c[0]]==='owned')o++}}
+    h+=`<div class="bdpage"><h4><span>Page ${pg+1}</span><span>${n?o+' of '+n:'empty'}</span></h4><div class="bdgrid">`;
+    for(let k=0;k<9;k++){const x=L.slots[pg*9+k];
+      if(!x){h+='<span class="bslot empty" aria-hidden="true"></span>';continue}
+      const c=x.c,ow=state[c[0]]==='owned';
+      h+=`<button type="button" class="bslot ${ow?'own':'miss'}" data-id="${c[0]}" aria-label="${esc(c[1])} #${esc(c[3])}${ow?', owned':', missing'}"><img loading="lazy" alt="" src="${img(c)}">${x.first?`<span class="bset">${esc(S[c[2]][0])}</span>`:''}<span class="bn">${esc(c[1])} #${esc(c[3])}</span></button>`}
+    h+='</div></div>'}
+  out.innerHTML=h}
+document.getElementById('bdBar').addEventListener('click',e=>{const b=e.target.closest('button[data-bd]');if(!b)return;bdCur=+b.dataset.bd;try{localStorage.setItem('binder-bdCur',bdCur)}catch(x){}renderBinders();window.scrollTo({top:document.getElementById('tabBinders').offsetTop-70})});
+document.getElementById('bdPages').addEventListener('click',e=>{const b=e.target.closest('.bslot[data-id]');if(b)openDetail(byId[b.dataset.id])});
 function renderMovers(){
   if(window.__planReady)try{renderPlan()}catch(e){console.warn('plan',e)}
   const panel=document.getElementById('tabMovers');if(!panel||panel.hidden)return;
@@ -1125,7 +1172,7 @@ function row(c,showSet){
 let view='all';
 function viewStatus(){return view==='owned'?'owned':view==='want'?'list':f.status}
 function tabCounts(){{const n=document.getElementById('nEtb');if(n)n.textContent=E.filter(c=>state[c[0]]==='owned').length||''}let o=0,w=Object.keys(lists).length;for(const c of C.concat(E)){if(state[c[0]]==='owned')o++}const a=document.getElementById('nOwned'),b=document.getElementById('nWant');if(a)a.textContent=o;if(b)b.textContent=w||''}
-function refresh(){renderListBar();renderStats();render();renderBuy();if(typeof renderSF==='function')renderSF();renderMovers();tabCounts()}
+function refresh(){renderListBar();renderStats();render();renderBuy();if(typeof renderSF==='function')renderSF();renderMovers();if(!document.getElementById('tabBinders').hidden)renderBinders();tabCounts()}
 const saveEl=document.getElementById('saveState');
 async function setStatus(id,val){
   if(val)state[id]=val;else delete state[id];
@@ -1496,11 +1543,12 @@ let HERO=HEROES[0];
   document.addEventListener('visibilitychange',go);
   if('IntersectionObserver' in window)new IntersectionObserver(es=>{seen=es[es.length-1].isIntersecting;go()}).observe(cv);
   function loop(t){if(!on()){run=false;return}if(t-last>=33){last=t;draw(t)}requestAnimationFrame(loop)}go()})();
-function showTab(name){if(name==='binder')name='all';if(!['owned','want','all','etb','movers'].includes(name))name='owned';
-  const mv=name==='movers';document.getElementById('tabBinder').hidden=mv;document.getElementById('tabMovers').hidden=!mv;
+function showTab(name){if(name==='binder')name='all';if(!['owned','want','all','etb','movers','binders'].includes(name))name='owned';
+  const mv=name==='movers',bdv=name==='binders';document.getElementById('tabBinder').hidden=mv||bdv;document.getElementById('tabMovers').hidden=!mv;document.getElementById('tabBinders').hidden=!bdv;
   document.querySelectorAll('.tabs button[data-tab]').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===name));
   try{localStorage.setItem('binder-tab',name)}catch(e){};
   if(mv){renderMovers();return}
+  if(bdv){renderBinders();return}
   view=name;document.getElementById('tabBinder').classList.toggle('etbview',name==='etb');document.getElementById('status').hidden=name!=='all';document.getElementById('buy').hidden=name==='owned'||name==='etb';document.getElementById('sf').hidden=name==='owned'||name==='etb';
   document.getElementById('viewIntro').textContent={owned:'Cards you own. Track what you paid, condition and gain here.',want:'Your own lists for pricing out a group of cards. Pick a list to see its cards and total cost; the Buy list shows which are on sale.',all:'Every card in the checklist. Search and filter, then tap Owned to add a card to My Binder, or + List to put it on one of your lists.',etb:'Elite Trainer Boxes for every set in the checklist, with daily TCGplayer market prices. Tap Owned or + List to track them.'}[name];
   if(name==='want'){const sc=document.getElementById('buyScope');if(sc&&!localStorage.getItem('binder-buyScope'))sc.value='want'}
