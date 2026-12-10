@@ -862,7 +862,11 @@ let BD=null,bdCur=0;try{bdCur=+localStorage.getItem('binder-bdCur')||0}catch(e){
 function bdLoad(){if(BD)return Promise.resolve(BD);return fetch('data/binders.json',{cache:'no-cache'}).then(r=>r.ok?r.json():[]).then(j=>BD=j).catch(()=>BD=[])}
 const bdNum=(x,y)=>{const p=numKey(x),q=numKey(y);return p[0].localeCompare(q[0])||p[1]-q[1]||p[2].localeCompare(q[2])};
 // each entry is a set id, or "set|KIND" / "set|-KIND" for just (or all but) one kind of card in it, e.g. the 30th Celebration Pikachus
-function bdGroups(b){return b.s.map(e=>{const [sid,k]=e.split('|');return {sid,k,cards:C.filter(c=>c[2]===sid&&(!k||(k[0]==='-'?c[4]!==k.slice(1):c[4]===k))).sort(bdNum)}})}
+// "set|=id,id" places just those cards in that order (e.g. Charizard, Lugia, Magikarp together on the last page); "set|^id,id" is the set without them
+function bdGroups(b){return b.s.map(e=>{const [sid,k]=e.split('|');
+  if(k&&k[0]==='='){const L=k.slice(1).split(',');return {sid,k,cards:L.map(id=>byId[id]).filter(Boolean)}}
+  if(k&&k[0]==='^'){const X=new Set(k.slice(1).split(','));return {sid,k,cards:C.filter(c=>c[2]===sid&&!X.has(c[0])).sort(bdNum)}}
+  return {sid,k,cards:C.filter(c=>c[2]===sid&&(!k||(k[0]==='-'?c[4]!==k.slice(1):c[4]===k))).sort(bdNum)}})}
 // where each set starts: on a fresh page wherever the binder has room for it, otherwise the binder's usual spacing
 // (blank row between sets "rules", new row "rows", straight on "tight"); the most sets possible get a fresh page
 function bdStarts(G,m,cap){const fb=p=>m==='tight'?p:Math.ceil(p/3)*3+(m==='rules'?3:0),memo=new Map();
@@ -873,7 +877,7 @@ function bdStarts(G,m,cap){const fb=p=>m==='tight'?p:Math.ceil(p/3)*3+(m==='rule
   const r=best(0,0);if(r)return r.st;
   const st=[];let pos=0;G.forEach((g,i)=>{const s0=i?fb(pos):0;st.push(s0);pos=s0+g.cards.length});return st}   // over capacity: usual spacing, overflow shown
 function bdLayout(b){const G=bdGroups(b),st=bdStarts(G,b.m,252),slots=[];let used=0;
-  G.forEach((g,i)=>{g.cards.forEach((c,j)=>{slots[st[i]+j]={c,first:j===0,k:g.k}});used=Math.max(used,st[i]+g.cards.length)});
+  G.forEach((g,i)=>{g.cards.forEach((c,j)=>{slots[st[i]+j]={c,first:j===0&&!(g.k&&g.k[0]==='='),k:g.k&&/^[=^-]/.test(g.k)?'':g.k}});used=Math.max(used,st[i]+g.cards.length)});
   return {slots,used}}
 async function renderBinders(){const B=await bdLoad(),bar=document.getElementById('bdBar'),out=document.getElementById('bdPages'),sum=document.getElementById('bdSum');
   if(!B.length){out.innerHTML='<p class="note">No binder setup yet.</p>';return}
@@ -888,7 +892,7 @@ async function renderBinders(){const B=await bdLoad(),bar=document.getElementByI
     for(let k=0;k<9;k++){const x=L.slots[pg*9+k];
       if(!x){h+='<span class="bslot empty" aria-hidden="true"></span>';continue}
       const c=x.c,ow=state[c[0]]==='owned';
-      h+=`<button type="button" class="bslot ${ow?'own':'miss'}" data-id="${c[0]}" aria-label="${esc(c[1])} #${esc(c[3])}${ow?', owned':', missing'}"><img loading="lazy" alt="" src="${img(c)}">${x.first?`<span class="bset">${esc(S[c[2]][0])}${x.k&&x.k[0]!=='-'?' · '+esc(LABEL[x.k]||x.k):''}</span>`:''}<span class="bn">${esc(c[1])} #${esc(c[3])}</span></button>`}
+      h+=`<button type="button" class="bslot ${ow?'own':'miss'}" data-id="${c[0]}" aria-label="${esc(c[1])} #${esc(c[3])}${ow?', owned':', missing'}"><img loading="lazy" alt="" src="${img(c)}">${x.first?`<span class="bset">${esc(S[c[2]][0])}${x.k?' · '+esc(LABEL[x.k]||x.k):''}</span>`:''}<span class="bn">${esc(c[1])} #${esc(c[3])}</span></button>`}
     h+='</div></div>'}
   out.innerHTML=h}
 document.getElementById('bdBar').addEventListener('click',e=>{const b=e.target.closest('button[data-bd]');if(!b)return;bdCur=+b.dataset.bd;try{localStorage.setItem('binder-bdCur',bdCur)}catch(x){}renderBinders();window.scrollTo({top:document.getElementById('tabBinders').offsetTop-70})});
