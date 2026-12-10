@@ -860,25 +860,34 @@ function chgSpan(c,days){const s=series(c);if(s.length<2)return null;const last=
 let BD=null,bdCur=0;try{bdCur=+localStorage.getItem('binder-bdCur')||0}catch(e){}
 function bdLoad(){if(BD)return Promise.resolve(BD);return fetch('data/binders.json',{cache:'no-cache'}).then(r=>r.ok?r.json():[]).then(j=>BD=j).catch(()=>BD=[])}
 const bdNum=(x,y)=>{const p=numKey(x),q=numKey(y);return p[0].localeCompare(q[0])||p[1]-q[1]||p[2].localeCompare(q[2])};
-function bdLayout(b){const slots=[];let pos=0;   // same rules as the binder setup: blank row between sets ("rules"), new row per set ("rows"), or straight on ("tight")
-  b.s.forEach((sid,i)=>{const cards=C.filter(c=>c[2]===sid).sort(bdNum);
-    if(i&&b.m!=='tight')pos=Math.ceil(pos/3)*3+(b.m==='rules'?3:0);
-    cards.forEach((c,j)=>{slots[pos+j]={c,first:j===0}});pos+=cards.length});
-  return {slots,used:pos}}
+// each entry is a set id, or "set|KIND" / "set|-KIND" for just (or all but) one kind of card in it, e.g. the 30th Celebration Pikachus
+function bdGroups(b){return b.s.map(e=>{const [sid,k]=e.split('|');return {sid,k,cards:C.filter(c=>c[2]===sid&&(!k||(k[0]==='-'?c[4]!==k.slice(1):c[4]===k))).sort(bdNum)}})}
+// where each set starts: on a fresh page wherever the binder has room for it, otherwise the binder's usual spacing
+// (blank row between sets "rules", new row "rows", straight on "tight"); the most sets possible get a fresh page
+function bdStarts(G,m,cap){const fb=p=>m==='tight'?p:Math.ceil(p/3)*3+(m==='rules'?3:0),memo=new Map();
+  const best=(i,pos)=>{if(i>=G.length)return {n:0,st:[]};const key=i*1000+pos;if(memo.has(key))return memo.get(key);
+    const opts=i===0?[0]:[...new Set([Math.ceil(pos/9)*9,fb(pos)])];let r=null;
+    for(const st of opts){const end=st+G[i].cards.length;if(end>cap)continue;const nx=best(i+1,end);if(!nx)continue;const n=nx.n+(st%9===0?1:0);if(!r||n>r.n)r={n,st:[st,...nx.st]}}
+    memo.set(key,r);return r};
+  const r=best(0,0);if(r)return r.st;
+  const st=[];let pos=0;G.forEach((g,i)=>{const s0=i?fb(pos):0;st.push(s0);pos=s0+g.cards.length});return st}   // over capacity: usual spacing, overflow shown
+function bdLayout(b){const G=bdGroups(b),st=bdStarts(G,b.m,252),slots=[];let used=0;
+  G.forEach((g,i)=>{g.cards.forEach((c,j)=>{slots[st[i]+j]={c,first:j===0,k:g.k}});used=Math.max(used,st[i]+g.cards.length)});
+  return {slots,used}}
 async function renderBinders(){const B=await bdLoad(),bar=document.getElementById('bdBar'),out=document.getElementById('bdPages'),sum=document.getElementById('bdSum');
   if(!B.length){out.innerHTML='<p class="note">No binder setup yet.</p>';return}
   if(bdCur>=B.length)bdCur=0;
   bar.innerHTML=B.map((b,i)=>`<button type="button" data-bd="${i}" aria-pressed="${i===bdCur}" title="${esc(b.t)}">${i+1}</button>`).join('');
   const b=B[bdCur],L=bdLayout(b),cards=L.slots.filter(Boolean),own=cards.filter(x=>state[x.c[0]]==='owned').length,pages=Math.max(1,Math.ceil(Math.max(L.used,1)/9)),cap=252;
   const val=cards.filter(x=>state[x.c[0]]!=='owned').reduce((t,x)=>t+(x.c[5]||0),0);
-  sum.innerHTML=`<b>Binder ${bdCur+1}: ${esc(b.t)}</b> · ${b.s.map(id=>esc(S[id][0])).join(', ')}<br>${own} of ${cards.length} cards in place · ${cards.length-own} to go (${usd.format(val)} at market) · ${L.used>cap?`<span class="over">${L.used-cap} cards over the 252 slots</span>`:`${cap-L.used} slots free`}`;
+  sum.innerHTML=`<b>Binder ${bdCur+1}: ${esc(b.t)}</b> · ${[...new Set(b.s.map(id=>S[id.split('|')[0]][0]))].map(esc).join(', ')}<br>${own} of ${cards.length} cards in place · ${cards.length-own} to go (${usd.format(val)} at market) · ${L.used>cap?`<span class="over">${L.used-cap} cards over the 252 slots</span>`:`${cap-L.used} slots free`}`;
   let h='';
   for(let pg=0;pg<pages;pg++){let n=0,o=0;for(let k=0;k<9;k++){const x=L.slots[pg*9+k];if(x){n++;if(state[x.c[0]]==='owned')o++}}
     h+=`<div class="bdpage"><h4><span>Page ${pg+1}</span><span>${n?o+' of '+n:'empty'}</span></h4><div class="bdgrid">`;
     for(let k=0;k<9;k++){const x=L.slots[pg*9+k];
       if(!x){h+='<span class="bslot empty" aria-hidden="true"></span>';continue}
       const c=x.c,ow=state[c[0]]==='owned';
-      h+=`<button type="button" class="bslot ${ow?'own':'miss'}" data-id="${c[0]}" aria-label="${esc(c[1])} #${esc(c[3])}${ow?', owned':', missing'}"><img loading="lazy" alt="" src="${img(c)}">${x.first?`<span class="bset">${esc(S[c[2]][0])}</span>`:''}<span class="bn">${esc(c[1])} #${esc(c[3])}</span></button>`}
+      h+=`<button type="button" class="bslot ${ow?'own':'miss'}" data-id="${c[0]}" aria-label="${esc(c[1])} #${esc(c[3])}${ow?', owned':', missing'}"><img loading="lazy" alt="" src="${img(c)}">${x.first?`<span class="bset">${esc(S[c[2]][0])}${x.k&&x.k[0]!=='-'?' · '+esc(LABEL[x.k]||x.k):''}</span>`:''}<span class="bn">${esc(c[1])} #${esc(c[3])}</span></button>`}
     h+='</div></div>'}
   out.innerHTML=h}
 document.getElementById('bdBar').addEventListener('click',e=>{const b=e.target.closest('button[data-bd]');if(!b)return;bdCur=+b.dataset.bd;try{localStorage.setItem('binder-bdCur',bdCur)}catch(x){}renderBinders();window.scrollTo({top:document.getElementById('tabBinders').offsetTop-70})});
