@@ -515,7 +515,7 @@ dialog.sd::backdrop{background:rgb(0 0 0 / .6)}
     <div id="sfBody" hidden>
       <div class="buyctl">
         <select id="sfScope" aria-label="Which cards"><option value="missing" selected>Cards I don't own</option><option value="want">This list</option><option value="all">All cards</option></select>
-        <select id="sfBinder" aria-label="Binder"><option value="">All binders</option></select>
+        <details class="rdd" id="sfBinderDD"><summary id="sfBinderSum">All binders</summary><div class="rpanel spanel"><div class="rtop"><button type="button" data-sfball="1">Select all</button><button type="button" data-sfball="0">Clear all</button></div><div id="sfBinderList"></div></div></details>
         <select id="sfEra" aria-label="Era"><option value="">All eras</option></select>
         <details class="rdd" id="sfSetDD"><summary id="sfSetSum">All sets</summary><div class="rpanel spanel"><div class="rtop"><button type="button" data-sfall="1">Select all</button><button type="button" data-sfall="0">Clear all</button></div><input type="search" id="sfSetFind" placeholder="Find a set" aria-label="Find a set" autocomplete="off"><div id="sfSetList"></div></div></details>
         <select id="sfCond" aria-label="Condition"><option value="NM">Near Mint only</option><option value="LP" selected>Near Mint or Lightly Played</option></select>
@@ -1318,6 +1318,7 @@ document.getElementById('loaderCopy').addEventListener('click',e=>{e.preventDefa
 let sfEra='',sfSets=null;try{sfEra=localStorage.getItem('binder-sfEra')||'';const j=JSON.parse(localStorage.getItem('binder-sfSets')||'null');sfSets=Array.isArray(j)?new Set(j.filter(id=>S[id])):null}catch(e){}
 function sfSaveF(){try{localStorage.setItem('binder-sfEra',sfEra);localStorage.setItem('binder-sfSets',JSON.stringify(sfSets?[...sfSets]:null))}catch(e){}}
 function sfSetIds(){return Object.keys(S).filter(id=>C.some(c=>c[2]===id)&&(!sfEra||S[id][1]===sfEra)).sort((a,b)=>S[b][2].localeCompare(S[a][2]))}
+let sfBinders=null;try{const j=JSON.parse(localStorage.getItem('binder-sfBinders')||'null');if(Array.isArray(j))sfBinders=new Set(j.map(Number))}catch(e){}
 function sfDrawSets(){const q=(document.getElementById('sfSetFind').value||'').trim().toLowerCase(),ids=sfSetIds();let h='',last=null;
   for(const id of ids){if(q&&!S[id][0].toLowerCase().includes(q))continue;if(S[id][1]!==last){last=S[id][1];h+=`<div class="sfsetera">${esc(last)}</div>`}
     h+=`<label><input type="checkbox" value="${id}"${!sfSets||sfSets.has(id)?' checked':''}> ${esc(S[id][0])}</label>`}
@@ -1331,8 +1332,8 @@ async function renderSF(){
   const D=await sfLoad();const v=id=>document.getElementById(id).value;
   const scope=v('sfScope'),okC=v('sfCond')==='NM'?['NM']:['NM','LP'],mn=parseFloat(v('sfMin')),mx=parseFloat(v('sfMax')),maxN=Math.max(1,Math.min(10,parseInt(v('sfN'))||3)),over=parseFloat(v('sfOver'));
   const lo=isNaN(mn)?0:mn,hi=isNaN(mx)?Infinity:mx,cap=isNaN(over)?Infinity:1+over/100,maxC=parseInt(v('sfCards'))||Infinity,maxD=parseFloat(v('sfDollars'))||Infinity;
-  let inBinder=null;const bsel=document.getElementById('sfBinder').value;
-  if(bsel!==''){const B=await bdLoad(),b=B[+bsel];if(b)inBinder=new Set(bdGroups(b).flatMap(g=>g.cards.map(c=>c[0])))}
+  let inBinder=null;
+  if(sfBinders){const B=await bdLoad();inBinder=new Set();for(const i of sfBinders)if(B[i])for(const g of bdGroups(B[i]))for(const c of g.cards)inBinder.add(c[0])}
   const want=C.filter(c=>(!inBinder||inBinder.has(c[0]))&&f.r.has(c[4])&&(!sfSets||sfSets.has(c[2]))&&(!sfEra||S[c[2]][1]===sfEra)&&(scope==='all'||(scope==='want'?inList(curList,c[0]):need(c[0])>0))&&c[5]!=null&&c[5]>=lo&&c[5]<=hi);
   // best offer per shop per card: cheapest allowed condition, not too far over market
   const offers=new Map();   // shop index -> Map(cardId -> {price,cond,handle})
@@ -1407,8 +1408,14 @@ function sfShops(D){const ae=document.activeElement;if(ae&&ae.closest&&ae.closes
  const open=o=>{tg.setAttribute('aria-expanded',o);body.hidden=!o;try{localStorage.setItem('binder-sfOpen',o?'1':'0')}catch(e){}if(o)renderSF()};
  try{if(localStorage.getItem('binder-sfOpen')==='1')open(true)}catch(e){}
  tg.addEventListener('click',()=>open(tg.getAttribute('aria-expanded')!=='true'));
- {const bs=document.getElementById('sfBinder');bdLoad().then(B=>{B.forEach((b,i)=>bs.insertAdjacentHTML('beforeend',`<option value="${i}">Binder ${i+1}: ${esc(b.t)}</option>`));try{const v=localStorage.getItem('binder-sfBinder');if(v!=null&&B[+v])bs.value=v}catch(e){}if(bs.value!=='')renderSF()});
-  bs.addEventListener('change',()=>{try{localStorage.setItem('binder-sfBinder',bs.value)}catch(e){}renderSF()})}
+ // binders to shop for, several at once (null = all), like the set picker
+ {const list=document.getElementById('sfBinderList');
+  const draw=()=>bdLoad().then(B=>{list.innerHTML=B.map((b,i)=>`<label><input type="checkbox" value="${i}"${!sfBinders||sfBinders.has(i)?' checked':''}> Binder ${i+1}: ${esc(b.t)}</label>`).join('');
+    const n=sfBinders?sfBinders.size:B.length;document.getElementById('sfBinderSum').textContent=!sfBinders||n===B.length?'All binders':n===1?'Binder '+([...sfBinders][0]+1):n?n+' binders':'No binders'});
+  const save=()=>{try{localStorage.setItem('binder-sfBinders',JSON.stringify(sfBinders?[...sfBinders]:null))}catch(e){}};
+  list.addEventListener('change',e=>{const i=e.target;if(!i.matches('input'))return;bdLoad().then(B=>{if(!sfBinders)sfBinders=new Set(B.map((_,k)=>k));i.checked?sfBinders.add(+i.value):sfBinders.delete(+i.value);if(sfBinders.size===B.length)sfBinders=null;save();draw();renderSF()})});
+  document.querySelector('#sfBinderDD .rtop').addEventListener('click',e=>{const b=e.target.closest('[data-sfball]');if(!b)return;sfBinders=b.dataset.sfball==='1'?null:new Set();save();draw();renderSF()});
+  draw();if(sfBinders)renderSF()}
  {const es=document.getElementById('sfEra');for(const e of [...new Set(Object.keys(S).sort((a,b)=>S[b][2].localeCompare(S[a][2])).map(id=>S[id][1]))])es.insertAdjacentHTML('beforeend',`<option>${esc(e)}</option>`);es.value=sfEra;
   es.addEventListener('change',()=>{sfEra=es.value;sfSaveF();sfDrawSets();renderSF()});sfDrawSets();
   document.getElementById('sfSetFind').addEventListener('input',sfDrawSets);
