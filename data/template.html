@@ -515,6 +515,7 @@ dialog.sd::backdrop{background:rgb(0 0 0 / .6)}
     <div id="sfBody" hidden>
       <div class="buyctl">
         <select id="sfScope" aria-label="Which cards"><option value="missing" selected>Cards I don't own</option><option value="want">This list</option><option value="all">All cards</option></select>
+        <details class="rdd" id="sfKindDD"><summary id="sfKindSum">All card types</summary><div class="rpanel spanel"><div class="rtop"><button type="button" data-sfkall="1">Select all</button><button type="button" data-sfkall="0">Clear all</button></div><div id="sfKindList"></div></div></details>
         <details class="rdd" id="sfBinderDD"><summary id="sfBinderSum">All binders</summary><div class="rpanel spanel"><div class="rtop"><button type="button" data-sfball="1">Select all</button><button type="button" data-sfball="0">Clear all</button></div><div id="sfBinderList"></div></div></details>
         <select id="sfEra" aria-label="Era"><option value="">All eras</option></select>
         <details class="rdd" id="sfSetDD"><summary id="sfSetSum">All sets</summary><div class="rpanel spanel"><div class="rtop"><button type="button" data-sfall="1">Select all</button><button type="button" data-sfall="0">Clear all</button></div><input type="search" id="sfSetFind" placeholder="Find a set" aria-label="Find a set" autocomplete="off"><div id="sfSetList"></div></div></details>
@@ -1318,6 +1319,7 @@ document.getElementById('loaderCopy').addEventListener('click',e=>{e.preventDefa
 let sfEra='',sfSets=null;try{sfEra=localStorage.getItem('binder-sfEra')||'';const j=JSON.parse(localStorage.getItem('binder-sfSets')||'null');sfSets=Array.isArray(j)?new Set(j.filter(id=>S[id])):null}catch(e){}
 function sfSaveF(){try{localStorage.setItem('binder-sfEra',sfEra);localStorage.setItem('binder-sfSets',JSON.stringify(sfSets?[...sfSets]:null))}catch(e){}}
 function sfSetIds(){return Object.keys(S).filter(id=>C.some(c=>c[2]===id)&&(!sfEra||S[id][1]===sfEra)).sort((a,b)=>S[b][2].localeCompare(S[a][2]))}
+let sfKinds=null;try{const j=JSON.parse(localStorage.getItem('binder-sfKinds')||'null');if(Array.isArray(j))sfKinds=new Set(j)}catch(e){}
 let sfBinders=null;try{const j=JSON.parse(localStorage.getItem('binder-sfBinders')||'null');if(Array.isArray(j))sfBinders=new Set(j.map(Number))}catch(e){}
 function sfDrawSets(){const q=(document.getElementById('sfSetFind').value||'').trim().toLowerCase(),ids=sfSetIds();let h='',last=null;
   for(const id of ids){if(q&&!S[id][0].toLowerCase().includes(q))continue;if(S[id][1]!==last){last=S[id][1];h+=`<div class="sfsetera">${esc(last)}</div>`}
@@ -1334,7 +1336,7 @@ async function renderSF(){
   const lo=isNaN(mn)?0:mn,hi=isNaN(mx)?Infinity:mx,cap=isNaN(over)?Infinity:1+over/100,maxC=parseInt(v('sfCards'))||Infinity,maxD=parseFloat(v('sfDollars'))||Infinity;
   let inBinder=null;
   if(sfBinders){const B=await bdLoad();inBinder=new Set();for(const i of sfBinders)if(B[i])for(const g of bdGroups(B[i]))for(const c of g.cards)inBinder.add(c[0])}
-  const want=C.filter(c=>(!inBinder||inBinder.has(c[0]))&&f.r.has(c[4])&&(!sfSets||sfSets.has(c[2]))&&(!sfEra||S[c[2]][1]===sfEra)&&(scope==='all'||(scope==='want'?inList(curList,c[0]):need(c[0])>0))&&c[5]!=null&&c[5]>=lo&&c[5]<=hi);
+  const want=C.filter(c=>(!inBinder||inBinder.has(c[0]))&&(!sfKinds||sfKinds.has(c[4]))&&f.r.has(c[4])&&(!sfSets||sfSets.has(c[2]))&&(!sfEra||S[c[2]][1]===sfEra)&&(scope==='all'||(scope==='want'?inList(curList,c[0]):need(c[0])>0))&&c[5]!=null&&c[5]>=lo&&c[5]<=hi);
   // best offer per shop per card: cheapest allowed condition, not too far over market
   const offers=new Map();   // shop index -> Map(cardId -> {price,cond,handle})
   const disc=sfDisc();
@@ -1408,6 +1410,14 @@ function sfShops(D){const ae=document.activeElement;if(ae&&ae.closest&&ae.closes
  const open=o=>{tg.setAttribute('aria-expanded',o);body.hidden=!o;try{localStorage.setItem('binder-sfOpen',o?'1':'0')}catch(e){}if(o)renderSF()};
  try{if(localStorage.getItem('binder-sfOpen')==='1')open(true)}catch(e){}
  tg.addEventListener('click',()=>open(tg.getAttribute('aria-expanded')!=='true'));
+ // card types to shop for (null = all), like the set picker
+ {const list=document.getElementById('sfKindList'),kinds=[...new Set(C.map(c=>c[4]))].sort((a,b)=>(LABEL[a]||a).localeCompare(LABEL[b]||b));
+  const draw=()=>{list.innerHTML=kinds.map(k=>`<label><input type="checkbox" value="${k}"${!sfKinds||sfKinds.has(k)?' checked':''}> ${esc(LABEL[k]||k)} <small>(${C.filter(c=>c[4]===k).length})</small></label>`).join('');
+    const n=sfKinds?kinds.filter(k=>sfKinds.has(k)).length:kinds.length;document.getElementById('sfKindSum').textContent=!sfKinds||n===kinds.length?'All card types':n===1?(LABEL[kinds.find(k=>sfKinds.has(k))]||'1 type'):n?n+' card types':'No card types'};
+  const save=()=>{try{localStorage.setItem('binder-sfKinds',JSON.stringify(sfKinds?[...sfKinds]:null))}catch(e){}};
+  list.addEventListener('change',e=>{const i=e.target;if(!i.matches('input'))return;if(!sfKinds)sfKinds=new Set(kinds);i.checked?sfKinds.add(i.value):sfKinds.delete(i.value);if(kinds.every(k=>sfKinds.has(k)))sfKinds=null;save();draw();renderSF()});
+  document.querySelector('#sfKindDD .rtop').addEventListener('click',e=>{const b=e.target.closest('[data-sfkall]');if(!b)return;sfKinds=b.dataset.sfkall==='1'?null:new Set();save();draw();renderSF()});
+  draw()}
  // binders to shop for, several at once (null = all), like the set picker
  {const list=document.getElementById('sfBinderList');
   const draw=()=>bdLoad().then(B=>{list.innerHTML=B.map((b,i)=>`<label><input type="checkbox" value="${i}"${!sfBinders||sfBinders.has(i)?' checked':''}> Binder ${i+1}: ${esc(b.t)}</label>`).join('');
