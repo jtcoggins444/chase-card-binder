@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-07",
+ "updated": "2026-12-14",
  "note": "Supply events that affect prices: reprints, restock waves and new products containing packs of existing sets. Updated weekly by a scheduled check; you can also add sets in the app. level: confirmed | reported | rumored.",
  "sets": {
   "zsv10pt5": {
@@ -20,15 +20,15 @@
    "type": "reprint",
    "level": "reported",
    "when": "summer–fall 2026 (still restocking Dec)",
-   "note": "Destined Rivals reprint wave (reportedly over 1 million units) is still flowing: Walmart sold Destined Rivals 12-blister bundles in its Nov 30 Cyber Monday release after Target's Nov 4 drawing.",
-   "src": "https://restockd.app/pokemon-news"
+   "note": "Destined Rivals reprint wave (reportedly over 1 million units) is still flowing: Walmart restocked the 12-count three-booster blister bundle on Dec 8, 2026.",
+   "src": "https://cardwire.com/article/pokemon-restock-tracker"
   },
   "sv8pt5": {
    "type": "reprint",
    "level": "confirmed",
-   "when": "ongoing 2026 (ETB drops Oct 22–Nov 8)",
-   "note": "Prismatic Evolutions ETBs keep getting reprinted: Best Buy ran more invite drops on Oct 30 and Nov 8, 2026, and Walmart included Prismatic products in its Nov 4 drawing.",
-   "src": "https://restockd.app/pokemon-news"
+   "when": "ongoing 2026 (ETBs Oct–Nov, PC bundle Dec 9)",
+   "note": "Prismatic Evolutions keeps getting reprinted: Best Buy ETB drops ran Oct 30 and Nov 8, and a Pokémon Center queue on Dec 9, 2026 included Prismatic 6-pack bundles.",
+   "src": "https://cardwire.com/article/pokemon-restock-tracker"
   },
   "me5": {
    "type": "reprint",
@@ -40,9 +40,9 @@
   "g24831": {
    "type": "reprint",
    "level": "confirmed",
-   "when": "Jan 29 + Feb 12, 2027",
-   "note": "The Pokémon Day 2027 Collection (Jan 29, 2027) reportedly has 3 Delta Reign packs, the Mega Rayquaza ex Premium Tournament Collection (Feb 12, 2027) has 4, and the Heroic Charge Tins (reported for Feb 12, 2027) each add 1 Delta Reign pack.",
-   "src": "https://screenrant.com/pokemon-tcg-releases-february-2027-rayquaza-tins/"
+   "when": "Dec 2026 restocks + Jan 29 & Feb 12, 2027",
+   "note": "Delta Reign is restocking heavily in December (Amazon ETBs Dec 4 and 10, Target ETB and booster display drawings Dec 7–10, Walmart bundles Dec 9), and the Pokémon Day 2027 Collection (Jan 29), Mega Rayquaza ex Premium Tournament Collection and Heroic Charge Tins (Feb 12) add more Delta Reign packs.",
+   "src": "https://cardwire.com/article/pokemon-restock-tracker"
   },
   "sv3pt5": {
    "type": "reprint",
@@ -62,8 +62,15 @@
    "type": "reprint",
    "level": "reported",
    "when": "Nov–Dec 2026 restocks",
-   "note": "Ascended Heroes is still being restocked: the Erika Collection was in Target's Dec 3, 2026 drawing, and print trackers list the set as in print with a November restock.",
-   "src": "https://restockd.app/pokemon-news"
+   "note": "Ascended Heroes keeps restocking: Target held an ETB drawing Dec 9, Walmart a Mega Tin drawing Dec 9, Costco sold mini tin 2-packs Dec 9, and the Focused Fighters collection is reported for Target's extra December pallets.",
+   "src": "https://cardwire.com/article/pokemon-restock-tracker"
+  },
+  "me3": {
+   "type": "reprint",
+   "level": "reported",
+   "when": "Nov–Dec 2026 restocks",
+   "note": "Perfect Order is still in print: Costco sold Perfect Order ETB + Booster Bundle 2-packs on Dec 9, 2026, after a November restock noted by print trackers.",
+   "src": "https://cardwire.com/article/pokemon-restock-tracker"
   }
  }
 }
