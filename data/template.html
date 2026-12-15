@@ -888,10 +888,10 @@ function bdLayout(b){const G=bdGroups(b),gaps=b.gaps||{};G.forEach(g=>{g.slots=[
 async function renderBinders(){const B=await bdLoad(),bar=document.getElementById('bdBar'),out=document.getElementById('bdPages'),sum=document.getElementById('bdSum');
   if(!B.length){out.innerHTML='<p class="note">No binder setup yet.</p>';return}
   if(bdCur>=B.length)bdCur=0;
-  bar.innerHTML=B.map((b,i)=>`<button type="button" data-bd="${i}" aria-pressed="${i===bdCur}" title="${esc(b.t)}">${i+1}</button>`).join('');
+  bar.innerHTML=B.map((b,i)=>`<button type="button" data-bd="${i}" aria-pressed="${i===bdCur}" title="${esc(b.t)}">${b.promo?'Promos':i+1}</button>`).join('');
   const b=B[bdCur],L=bdLayout(b),cards=L.slots.filter(Boolean),own=cards.filter(x=>state[x.c[0]]==='owned').length,pages=Math.max(1,Math.ceil(Math.max(L.used,1)/9)),cap=252;
   const val=cards.filter(x=>state[x.c[0]]!=='owned').reduce((t,x)=>t+(x.c[5]||0),0);
-  sum.innerHTML=`<b>Binder ${bdCur+1}: ${esc(b.t)}</b> · ${[...new Set(b.s.map(id=>S[id.split('|')[0]][0]))].map(esc).join(', ')}<br>${own} of ${cards.length} cards in place · ${cards.length-own} to go (${usd.format(val)} at market) · ${L.used>cap?`<span class="over">${L.used-cap} cards over the 252 slots</span>`:`${cap-L.used} slot${cap-L.used===1?'':'s'} free`}`;
+  sum.innerHTML=`<b>${b.promo?'Promos':'Binder '+(bdCur+1)}: ${esc(b.t)}</b> · ${[...new Set(b.s.map(id=>S[id.split('|')[0]][0]))].map(esc).join(', ')}<br>${own} of ${cards.length} cards in place · ${cards.length-own} to go (${usd.format(val)} at market) · ${L.used>cap?`<span class="over">${L.used-cap} cards over the 252 slots</span>`:`${cap-L.used} slot${cap-L.used===1?'':'s'} free`}`;
   let h='';
   for(let pg=0;pg<pages;pg++){let n=0,o=0;for(let k=0;k<9;k++){const x=L.slots[pg*9+k];if(x){n++;if(state[x.c[0]]==='owned')o++}}
     h+=`<div class="bdpage"><h4><span>Page ${pg+1}</span><span>${n?o+' of '+n:'empty'}</span></h4><div class="bdgrid">`;
@@ -1423,8 +1423,8 @@ function sfShops(D){const ae=document.activeElement;if(ae&&ae.closest&&ae.closes
   draw()}
  // binders to shop for, several at once (null = all), like the set picker
  {const list=document.getElementById('sfBinderList');
-  const draw=()=>bdLoad().then(B=>{list.innerHTML=B.map((b,i)=>`<label><input type="checkbox" value="${i}"${!sfBinders||sfBinders.has(i)?' checked':''}> Binder ${i+1}: ${esc(b.t)}</label>`).join('');
-    const n=sfBinders?sfBinders.size:B.length;document.getElementById('sfBinderSum').textContent=!sfBinders||n===B.length?'All binders':n===1?'Binder '+([...sfBinders][0]+1):n?n+' binders':'No binders'});
+  const draw=()=>bdLoad().then(B=>{list.innerHTML=B.map((b,i)=>`<label><input type="checkbox" value="${i}"${!sfBinders||sfBinders.has(i)?' checked':''}> ${b.promo?'Promos':'Binder '+(i+1)}: ${esc(b.t)}</label>`).join('');
+    const n=sfBinders?sfBinders.size:B.length;document.getElementById('sfBinderSum').textContent=!sfBinders||n===B.length?'All binders':n===1?(B[[...sfBinders][0]]&&B[[...sfBinders][0]].promo?'Promos':'Binder '+([...sfBinders][0]+1)):n?n+' binders':'No binders'});
   const save=()=>{try{localStorage.setItem('binder-sfBinders',JSON.stringify(sfBinders?[...sfBinders]:null))}catch(e){}};
   list.addEventListener('change',e=>{const i=e.target;if(!i.matches('input'))return;bdLoad().then(B=>{if(!sfBinders)sfBinders=new Set(B.map((_,k)=>k));i.checked?sfBinders.add(+i.value):sfBinders.delete(+i.value);if(sfBinders.size===B.length)sfBinders=null;save();draw();renderSF()})});
   document.querySelector('#sfBinderDD .rtop').addEventListener('click',e=>{const b=e.target.closest('[data-sfball]');if(!b)return;sfBinders=b.dataset.sfball==='1'?null:new Set();save();draw();renderSF()});
