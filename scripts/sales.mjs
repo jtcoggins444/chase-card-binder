@@ -35,16 +35,19 @@ function lines(html) {
     .replace(/<\/?(div|p|li|h\d|br|section|header|footer|a|button|span|td|tr|nav|ul|ol|strong|b|em|label|option)\b[^>]*>/gi, '\n').replace(/<[^>]+>/g, ' '))
     .split('\n').map(s => s.replace(/\s+/g, ' ').trim()).filter(s => s.length >= 8 && s.length <= 220);
 }
-const OFF = /(\d{1,2})\s?%\s*(off|discount|savings?)\b|\bsave\s+(\d{1,2})\s?%|(\d{1,2})\s?%\s+(store credit|cash ?back|bonus)/i;
-const STRONG = /\d{1,2}\s?%\s*(off|discount)|\bsave\s+\d{1,2}\s?%|\$\s?\d+\s*off\b|\bbogo\b|buy \d+,? get|\b(store credit|cash ?back)\b|\b(black friday|cyber monday|boxing day|christmas|holiday|anniversary|new year'?s?|labor day|memorial day|4th of july|flash|site-?wide|storewide|singles)\s+(sale|deal|savings|special)s?\b|\b(sale|deals?)\s+(on|ends?|starts?|is live|now live|happening)\b|\buse (the )?(code|coupon)\b|\b(promo|coupon|discount) code\b|\bcode:?\s+[A-Z0-9]{3,}/i;
+const OFF = /(?<![\d.])(\d{1,2}(?:\.\d+)?)\s?%\s*(off|discount|savings?)\b|\bsave\s+(\d{1,2}(?:\.\d+)?)\s?%|(?<![\d.])(\d{1,2}(?:\.\d+)?)\s?%\s+(store credit|cash ?back|bonus)/i;
+const STRONG = /\d{1,2}\s?%\s*(off|discount)|\bsave\s+\d{1,2}\s?%|\$\s?\d+\s*off\b|\bbogo\b|buy \d+,? get|\d\s?%\s*(store credit|cash ?back|back in)|\b(bonus|extra) store credit\b|\b(black friday|cyber monday|boxing day|christmas|holiday|anniversary|new year'?s?|labor day|memorial day|4th of july|flash|site-?wide|storewide|singles)\s+(sale|deal|savings|special)s?\b|\b(sale|deals?)\s+(on|ends?|starts?|is live|now live|happening)\b|\buse (the )?(code|coupon)\b|\b(promo|coupon|discount) code\b|\bcode:?\s+[A-Z0-9]{3,}/i;
 const NOISE = /\b(sale price|regular price|unit price|sold out|add to cart|quick view|compare at|subtotal|apply discount|discount code or gift card|gift card or discount|cookie|privacy|terms of service|refund|returns? policy|out of stock|in stock|tax included|shipping calculated)\b/i;
 const CODE = /\b(?:use|with|enter|apply)?\s*(?:promo |discount |coupon )?code[:\s]+["“'‘]?([A-Z0-9][A-Z0-9_-]{2,19})\b/;
+// buylist / trade-in wording (selling TO the shop), product badges like "-20% off", and menu items like "Code Cards"
+const SELLSIDE = /\b(buylist|buy ?list|sell (list|to us|us your|your)|trade[- ]?ins?|instant offer|get paid|or paypal|pays? more|we buy|code cards?|ptcgl? codes?)\b/i;
 function classify(t) {
-  if (NOISE.test(t)) return null;
+  if (NOISE.test(t) || SELLSIDE.test(t) || /^[-–]?\s*\d{1,2}\s?%\s*off$/i.test(t)) return null;
   const strong = STRONG.test(t), ship = /free shipping/i.test(t);
   if (!strong && !ship) return null;
   if (/\b(first order|sign ?up|subscribe|newsletter|join our|e-?mail list|text list|sms)\b/i.test(t)) return 'signup';
   if (!strong) return 'ship';
+  if (t.split(' ').length < 3) return null;
   return 'sale';
 }
 async function page(url) {
@@ -53,7 +56,8 @@ async function page(url) {
 }
 const today = new Date().toISOString().slice(0, 10), out = [], alerts = [];
 for (const [dom, nm0] of names) {
-  const home = await page(`https://${dom}/`);
+  let home = await page(`https://${dom}/`);
+  if (home.err && !dom.startsWith('www.')) { const w = await page(`https://www.${dom}/`); if (!w.err) home = w; }
   if (home.err) { out.push([dom, nm0 || dom, (prev.s.find(s => s[0] === dom) || [])[2] || [], home.err]); log(`${dom}: ${home.err}`); continue; }
   let name = nm0 || ((home.html.match(/<meta property="og:site_name" content="([^"]+)"/) || [])[1]) || dom; name = ent(name);
   let html = home.html;
@@ -65,7 +69,7 @@ for (const [dom, nm0] of names) {
   for (const t of new Set(lines(html))) {
     const kind = classify(t); if (!kind) continue;
     const o = t.match(OFF), pct = o ? Number(o[1] || o[3] || o[4]) : null, c = (t.match(CODE) || [])[1] || null;
-    add(kind, t, pct && pct <= 60 ? pct : null, c && !/^(HERE|BELOW|ABOVE|TODAY|NOW|THE|AND|FOR|ONLY)$/.test(c.toUpperCase()) ? c.toUpperCase() : null);
+    add(kind, t, pct && pct >= 1 && pct <= 60 ? pct : null, c && !/^(HERE|BELOW|ABOVE|TODAY|NOW|THE|AND|FOR|ONLY)$/.test(c.toUpperCase()) ? c.toUpperCase() : null);
   }
   // one line per code / percentage: keep the most specific wording
   const items = [...found.values()].sort((a, b) => (b[3] ? 2 : 0) + (b[2] ? 1 : 0) - (a[3] ? 2 : 0) - (a[2] ? 1 : 0)).slice(0, 8);
