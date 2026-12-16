@@ -307,6 +307,7 @@ button.planlink{background:none;border:0;padding:0;cursor:pointer}
 .qtyb{display:inline-block;margin-left:6px;padding:0 6px;border-radius:999px;font:700 .72rem var(--f-mono);background:var(--line);color:var(--ink);vertical-align:1px}.qtyrow{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}.qtyrow span{display:inline-flex;align-items:center;gap:6px}.qtyrow button{min-width:34px;height:34px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:700 1rem var(--f-body);cursor:pointer}.qtyrow b{min-width:1.4em;text-align:center}.cartsub{margin:10px 0 2px;font-size:.9rem}.sfbtns{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}.sfbtns a.pri{color:var(--accent-ink);background:var(--accent);border-color:var(--accent)}.sfbtns button,.sfbtns a{font:700 .8rem var(--f-body);color:var(--accent);background:none;border:1px solid var(--line);border-radius:8px;padding:6px 10px;cursor:pointer;text-decoration:none}
 .sfsetera{font:700 .7rem var(--f-body);text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin:8px 0 2px}#sfSetDD{min-width:0}
 .sfdisc{margin-left:6px;font-size:.8rem}.sfdisc input{width:3.4em;margin:0 3px}
+.sales{margin:6px 0 4px;font-size:.88rem}.sales summary{cursor:pointer;font-weight:700}.sales .sl{border-top:1px solid var(--line);padding:8px 0}.sales .sl b a{color:inherit}.sales .sl ul{margin:4px 0 0;padding-left:18px}.sales .sl li{margin:2px 0}.sales .sl li.minor{color:var(--muted);font-size:.82rem}.sales code{font-weight:700;padding:1px 5px;border:1px dashed var(--line);border-radius:4px}.sales .new{font-size:.7rem;font-weight:700;color:#fff;background:#c0392b;border-radius:3px;padding:0 4px;margin-left:4px}.sales button.planlink{margin-left:6px}
 .sfstores{margin-top:12px;font-size:.88rem}.sfstores summary{cursor:pointer;font-weight:700}#sfShops div{margin:4px 0}
 .buyctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
 .buyctl select,.buyctl input{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 8px;min-width:0}
@@ -512,6 +513,7 @@ dialog.sd::backdrop{background:rgb(0 0 0 / .6)}
     <div class="buyhd">
       <button class="sethd" type="button" id="sfToggle" aria-expanded="false"><span class="chev" aria-hidden="true"></span><span class="buyt">Store finder</span><small id="sfSub"> · fewest shops for a bulk order</small></button>
     </div>
+    <details class="sales" id="salesBox" hidden><summary id="salesSum">Sales &amp; codes</summary><div id="salesList"></div><p class="note" id="salesNote"></p></details>
     <div id="sfBody" hidden>
       <div class="buyctl">
         <select id="sfScope" aria-label="Which cards"><option value="missing" selected>Cards I don't own</option><option value="want">This list</option><option value="all">All cards</option></select>
@@ -1409,6 +1411,20 @@ function sfShops(D){const ae=document.activeElement;if(ae&&ae.closest&&ae.closes
   const all=[...new Set((D.s||[]).map(s=>s[0]).concat(mine))];
   document.getElementById('sfShopsN').textContent=`(${all.length})`;
   document.getElementById('sfShops').innerHTML=all.map(d=>{const s=known.get(d);return `<div><b>${esc(s?s[1]:d)}</b> <small>${esc(s?(s[2]||d):d)} · ${s?(s[4]?'couldn’t be read: '+esc(s[4]):s[3]?s[3].toLocaleString()+' Pokémon singles online':'no Pokémon singles found online'):'checked at the next daily run'}</small><span class="prange sfdisc">your discount<input type="number" inputmode="decimal" min="0" max="50" step="0.5" data-disc="${esc(d)}" value="${sfDisc()[d]||''}" placeholder="0" aria-label="Your discount at ${esc(s?s[1]:d)}">%</span>${mine.includes(d)?` <button type="button" class="planlink" data-rm="${esc(d)}">Remove</button>`:''}</div>`}).join('')}
+// sales and discount codes found on card sites each morning (scripts/sales.mjs)
+let SALES=null;
+function drawSales(){const box=document.getElementById('salesBox');if(!box||!SALES||!SALES.s.length)return;box.hidden=false;
+  const now=Date.now(),isNew=d=>d&&now-Date.parse(d+'T00:00:00Z')<2*864e5,disc=sfDisc();
+  const withSale=SALES.s.filter(s=>s[2].some(r=>r[0]==='sale')),fresh=withSale.filter(s=>s[2].some(r=>r[0]==='sale'&&isNew(r[4]))).length;
+  document.getElementById('salesSum').innerHTML=withSale.length?`Sales &amp; codes: ${withSale.length} site${withSale.length===1?'':'s'} today${fresh?` <span class="new">${fresh} new</span>`:''}`:'Sales &amp; codes: none found today';
+  const li=([kind,text,pct,code,since],dom)=>`<li${kind==='sale'?'':' class="minor"'}>${code?`<code>${esc(code)}</code><button type="button" class="planlink" data-copy="${esc(code)}">Copy</button> `:''}${esc(text)}${kind==='sale'&&isNew(since)?'<span class="new">new</span>':''}${kind==='sale'&&pct?(disc[dom]===pct?' <small>· in your totals</small>':` <button type="button" class="planlink" data-use="${esc(dom)}" data-pct="${pct}">Use ${pct}% in Store finder totals</button>`):''}${kind==='signup'?' <small>(new-customer offer)</small>':''}</li>`;
+  const shops=SALES.s.filter(s=>s[2].length);
+  document.getElementById('salesList').innerHTML=shops.length?shops.map(([dom,name,rows])=>`<div class="sl"><b><a href="https://${esc(dom)}" target="_blank" rel="noopener">${esc(name)}</a></b> <small>${esc(dom)}</small><ul>${rows.slice().sort((a,b)=>(a[0]==='sale'?0:1)-(b[0]==='sale'?0:1)).map(r=>li(r,dom)).join('')}</ul></div>`).join(''):'<p class="note">No sales or codes posted on the sites checked today.</p>';
+  const h=Math.round((now-Date.parse(SALES.t))/36e5),bad=SALES.s.filter(s=>s[3]).map(s=>s[1]);
+  document.getElementById('salesNote').textContent=`Checked ${SALES.s.length} sites ${h<1?'within the hour':h<36?h+' hour'+(h===1?'':'s')+' ago':Math.round(h/24)+' days ago'}: the Store finder's shops plus Granddad Cards, TCGplayer, Troll and Toad, CoolStuffInc and GameNerdz. Read from each site's home and sale pages, so app-only or email-only codes won't show; check minimums and exclusions at checkout.${bad.length?' Couldn’t read: '+bad.join(', ')+'.':''}`}
+fetch('data/sales.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(j=>{if(j){SALES=j;drawSales();if(location.hash==='#sales'){const b=document.getElementById('salesBox');b.open=true;b.scrollIntoView({block:'start'})}}}).catch(()=>{});
+document.getElementById('salesList').addEventListener('click',e=>{const c=e.target.closest('[data-copy]');if(c){navigator.clipboard&&navigator.clipboard.writeText(c.dataset.copy).then(()=>{c.textContent='Copied'}).catch(()=>{});return}
+  const u=e.target.closest('[data-use]');if(!u)return;const m=sfDisc();m[u.dataset.use]=Math.min(50,+u.dataset.pct);cfg.disc=Object.entries(m).map(([d,v])=>d+'='+v).join(',');cache();drawSales();renderSF();if(typeof sfShops==='function'&&SF)sfShops(SF)});
 {const tg=document.getElementById('sfToggle'),body=document.getElementById('sfBody');
  const open=o=>{tg.setAttribute('aria-expanded',o);body.hidden=!o;try{localStorage.setItem('binder-sfOpen',o?'1':'0')}catch(e){}if(o)renderSF()};
  try{if(localStorage.getItem('binder-sfOpen')==='1')open(true)}catch(e){}
@@ -1583,7 +1599,7 @@ let HERO=HEROES[0];
   document.addEventListener('visibilitychange',go);
   if('IntersectionObserver' in window)new IntersectionObserver(es=>{seen=es[es.length-1].isIntersecting;go()}).observe(cv);
   function loop(t){if(!on()){run=false;return}if(t-last>=33){last=t;draw(t)}requestAnimationFrame(loop)}go()})();
-function showTab(name){if(name==='binder'||name==='owned'||name==='etb')name='all';   // My Binder and Sealed were retired: the Binders tab and the All Cards owned filter cover them
+function showTab(name){if(name==='binder'||name==='owned'||name==='etb'||name==='sales')name='all';   // My Binder and Sealed were retired: the Binders tab and the All Cards owned filter cover them
   if(!['want','all','movers','binders'].includes(name))name='all';
   const mv=name==='movers',bdv=name==='binders';document.getElementById('tabBinder').hidden=mv||bdv;document.getElementById('tabMovers').hidden=!mv;document.getElementById('tabBinders').hidden=!bdv;
   document.querySelectorAll('.tabs button[data-tab]').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===name));
