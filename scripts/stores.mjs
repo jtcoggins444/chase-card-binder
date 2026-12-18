@@ -46,7 +46,7 @@ function identify(p) {
   return null;
 }
 // shops whose raw singles live in a search app (e.g. Common Lands: /apps/search?tab=raw), one card per entry with its TCGplayer id
-const unesc = s => String(s).replace(/&amp;/g, '&').replace(/&#39;|&#x27;/g, "'").replace(/&quot;/g, '"');
+const unesc = s => String(s).replace(/&#34;|&quot;/g, '"').replace(/&#39;|&#x27;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
 async function appSearch(dom, si, out, info) {
   let first; try { const r = await fetch(`https://${dom}/apps/search?f_game=Pokemon&tab=raw&frame=4&page=1`, { headers: H, signal: AbortSignal.timeout(30000) }); if (!r.ok) return false; first = await r.text(); } catch (e) { return false; }
   if (!/data-raw-card/.test(first)) return false;
@@ -69,6 +69,47 @@ async function appSearch(dom, si, out, info) {
     await sleep(500);
   }
   info[3] = singles; info[7] = matched; info[8] = 'app';
+  log(`${info[1]} (${dom}): ${pages} search pages, ${singles} Pokémon singles in stock, ${matched} match cards in the binder.`);
+  return true;
+}
+// ShadowPOS shops (like MetaTCG): their Pokémon advanced search returns in-stock cards 20 at a time, each with its variants
+// (printing / condition / price / quantity) as JSON, the card title with its number, and the set name.
+async function shadowSearch(dom, si, out, info) {
+  const url = o => `https://${dom}/api/advanced-search?game=pokemon&advancedSearchRoutePath=%2Fadvanced-search-pokemon&limit=20&offset=${o}&orderBy=price-desc&title=&inStockOnly=true&optionsOperator=OR`;
+  const HX = { ...H, 'hx-request': 'true' };
+  const page = async o => { for (let t = 0; t < 3; t++) { try { const r = await fetch(url(o), { headers: HX, signal: AbortSignal.timeout(30000) }); if (r.ok) return await r.text(); } catch (e) {} await sleep(2000); } return ''; };
+  const first = await page(0); if (!/data-product-container/.test(first)) return false;
+  if (info[1] === dom) info[1] = { 'metatcg.com': 'MetaTCG' }[dom] || dom;
+  let singles = 0, matched = 0, pages = 0, seen = new Set();
+  for (let o = 0; o < 60000; o += 20) {
+    const html = o === 0 ? first : await page(o);
+    const items = html.split('data-product-container').slice(1); if (!items.length) break; pages++;
+    let fresh = 0;
+    for (const it of items) {
+      const href = (it.match(/href="(\/products\/[^"]+)"/) || [])[1]; if (!href || seen.has(href)) continue; seen.add(href); fresh++;
+      const title = unesc(((it.match(/productTitle[^>]*>([\s\S]*?)<\/h2>/) || [])[1] || '').trim()), setFull = unesc(((it.match(/productSubtitle[^>]*>([\s\S]*?)<\/h3>/) || [])[1] || '').trim());
+      let vars = []; try { vars = JSON.parse(unesc((it.match(/data-variants='([^']*)'/) || [])[1] || '[]')); } catch (e) {}
+      if (!title || /japan|chinese|korean/i.test(title + ' ' + setFull)) continue;
+      singles++;
+      const num = (title.match(/\(([A-Za-z]*\d+[a-z]?)\s*\/\s*([A-Za-z]*\d+)\)/) || title.match(/\(([A-Za-z]*\d+[a-z]?)\)\s*$/) || []);
+      const name = title.replace(/\s*\([^)]*\)\s*$/, '').trim(), set = setFull.replace(/^[^:]*:\s*/, '');
+      let tcg = num[1] ? bySetNum.get(strip(set) + '|' + normNum(num[1])) || bySetNum.get(strip(setFull) + '|' + normNum(num[1])) : null;
+      if (!tcg && num[2]) { const c = (byNumTot.get(normNum(num[1]) + '/' + normNum(num[2])) || []).filter(x => nameOk(x, name)); if (c.length === 1) tcg = c[0]; }
+      if (!tcg || !nameOk(tcg, name)) continue;
+      const id = byPid.get(tcg); let hit = false;
+      for (const v of vars) {
+        if (!v.available || !(v.inventory_quantity > 0) || /reverse/i.test(v.title)) continue;
+        const t = String(v.title).toLowerCase(), cond = (COND.find(([k]) => t.includes(k)) || [])[1]; if (!cond) continue;
+        const price = Math.round(Number(v.price) * 100) / 100; if (!(price > 0)) continue;
+        hit = true; const L = out.c[id] = out.c[id] || []; const ex = L.find(x => x[0] === si && x[1] === cond);
+        if (ex) { if (price < ex[2]) { ex[2] = price; ex[3] = href; } } else L.push([si, cond, price, href, null]);   // href is a path on their site; no cart link
+      }
+      if (hit) matched++;
+    }
+    if (!fresh) break;
+    await sleep(350);
+  }
+  info[3] = singles; info[7] = matched; info[8] = 'shadowpos';
   log(`${info[1]} (${dom}): ${pages} search pages, ${singles} Pokémon singles in stock, ${matched} match cards in the binder.`);
   return true;
 }
@@ -102,6 +143,7 @@ for (const dom of domains) {
   let singles = 0, matched = 0, pages = 0;
   const seenP = new Set();
   if (await appSearch(dom, si, out, info).catch(e => { log(`${dom} search app: ${e.message}`); return false; })) continue;
+  if (await shadowSearch(dom, si, out, info).catch(e => { log(`${dom} ShadowPOS search: ${e.message}`); return false; })) continue;
   try {
     for (const src of await sources(dom)) {
       for (let page = 1; page <= 100; page++) {
