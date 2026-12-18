@@ -291,7 +291,7 @@ button.planlink{background:none;border:0;padding:0;cursor:pointer}
 .sfshop{border-top:1px solid var(--line);padding:10px 0}.sfshop h4{margin:0 0 2px;font:700 .95rem var(--f-body);display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}.sfshop h4 small{font-weight:500;color:var(--muted)}
 .sfshop ol{margin:6px 0 0 18px;padding:0;font-size:.84rem;columns:2 220px;column-gap:18px}.sfshop li{break-inside:avoid;margin:2px 0}.sfshop li small{color:var(--muted)}.sfshop .over{color:var(--down)}
 .sfmsg{background:var(--want-bg);color:var(--ink);border-radius:8px;padding:8px 10px;margin:8px 0 0}.sfshop li input{margin:0 4px 0 0;vertical-align:middle}
-.cartsub{font-size:1rem;margin:16px 0 4px}.bdbar{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}.bdbar button{min-width:38px;height:34px;padding:0 10px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:600 .85rem var(--f-body);cursor:pointer}.bdbar button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.cartsub{font-size:1rem;margin:16px 0 4px}.bdbar{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}.bdbar button{min-width:38px;height:34px;padding:0 10px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:600 .85rem var(--f-body);cursor:pointer}.bdbar button{background:linear-gradient(90deg,rgba(46,160,67,.38) var(--pct,0%),var(--panel) var(--pct,0%))}.bdbar button[aria-pressed=true]{background:linear-gradient(90deg,#2ea043 var(--pct,0%),var(--ink) var(--pct,0%));color:var(--bg);border-color:var(--ink)}
 .bdsum{margin:0 0 10px;font-size:.9rem;color:var(--muted)}.bdsum b{color:var(--ink)}
 .bdpages{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:14px}
 .bdpage{border:1px solid var(--line);border-radius:12px;padding:8px;background:var(--panel)}.bdpage h4{margin:0 0 6px;font:600 .8rem var(--f-body);color:var(--muted);display:flex;justify-content:space-between}
@@ -890,7 +890,9 @@ function bdLayout(b){const G=bdGroups(b),gaps=b.gaps||{};G.forEach(g=>{g.slots=[
 async function renderBinders(){const B=await bdLoad(),bar=document.getElementById('bdBar'),out=document.getElementById('bdPages'),sum=document.getElementById('bdSum');
   if(!B.length){out.innerHTML='<p class="note">No binder setup yet.</p>';return}
   if(bdCur>=B.length)bdCur=0;
-  bar.innerHTML=B.map((b,i)=>`<button type="button" data-bd="${i}" aria-pressed="${i===bdCur}" title="${esc(b.t)}">${b.promo?'Promos':i+1}</button>`).join('');
+  // each bubble fills left to right with how much of that binder you own
+  bar.innerHTML=B.map((b,i)=>{const cs=bdLayout(b).slots.filter(Boolean),o=cs.filter(x=>state[x.c[0]]==='owned').length,pct=cs.length?Math.round(o/cs.length*100):0;
+    return `<button type="button" data-bd="${i}" aria-pressed="${i===bdCur}" style="--pct:${pct}%" title="${esc(b.t)} · ${o} of ${cs.length} owned (${pct}%)" aria-label="${b.promo?'Promos':'Binder '+(i+1)}, ${pct}% complete">${b.promo?'Promos':i+1}</button>`}).join('');
   const b=B[bdCur],L=bdLayout(b),cards=L.slots.filter(Boolean),own=cards.filter(x=>state[x.c[0]]==='owned').length,pages=Math.max(1,Math.ceil(Math.max(L.used,1)/9)),cap=252;
   const val=cards.filter(x=>state[x.c[0]]!=='owned').reduce((t,x)=>t+(x.c[5]||0),0);
   sum.innerHTML=`<b>${b.promo?'Promos':'Binder '+(bdCur+1)}: ${esc(b.t)}</b> · ${[...new Set(b.s.map(id=>S[id.split('|')[0]][0]))].map(esc).join(', ')}<br>${own} of ${cards.length} cards in place · ${cards.length-own} to go (${usd.format(val)} at market) · ${L.used>cap?`<span class="over">${L.used-cap} cards over the 252 slots</span>`:`${cap-L.used} slot${cap-L.used===1?'':'s'} free`}`;
