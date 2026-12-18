@@ -4,6 +4,10 @@ on:
   schedule:
     - cron: '17 12 * * *'
   workflow_dispatch:
+    inputs:
+      test:
+        description: 'Test only these shops (comma-separated); nothing is saved'
+        default: ''
 
 permissions:
   contents: write
@@ -22,7 +26,13 @@ jobs:
         with:
           node-version: '20'
       - run: node scripts/stores.mjs
+        env:
+          STORES: ${{ github.event.inputs.test }}
+          OUT: ${{ github.event.inputs.test && '/tmp/test-stores.json' || '' }}
+      - if: ${{ github.event.inputs.test }}
+        run: node -e "const j=require('/tmp/test-stores.json');console.log(JSON.stringify(j.s));console.log('cards',Object.keys(j.c).length)"
       - name: Save
+        if: ${{ !github.event.inputs.test }}
         run: |
           git config user.name "binder-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
