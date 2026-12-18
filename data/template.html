@@ -864,7 +864,7 @@ function renderBuy(){
 function chgSpan(c,days){const s=series(c);if(s.length<2)return null;const last=s[s.length-1],cut=days?last[0]-days*864e5+12*36e5:-Infinity;let base=null;for(const p of s){if(p[0]<=cut&&p!==last)base=p;else if(p[0]>cut)break}
   if(!base)base=s[0];if(base===last||!base[1])return null;return {from:base[1],to:last[1],abs:last[1]-base[1],pct:(last[1]-base[1])/base[1]*100,since:base[0]}}
 // ---- Binders: the physical binder layout, page by page ----
-let BD=null,bdCur=0;try{bdCur=+localStorage.getItem('binder-bdCur')||0}catch(e){}
+let BD=null,BDWHERE=null,bdCur=0;try{bdCur=+localStorage.getItem('binder-bdCur')||0}catch(e){}
 function bdLoad(){if(BD)return Promise.resolve(BD);return fetch('data/binders.json',{cache:'no-cache'}).then(r=>r.ok?r.json():[]).then(j=>BD=j).catch(()=>BD=[])}
 const bdNum=(x,y)=>{const p=numKey(x),q=numKey(y);return p[0].localeCompare(q[0])||p[1]-q[1]||p[2].localeCompare(q[2])};
 // each entry is a set id, or "set|KIND" / "set|-KIND" for just (or all but) one kind of card in it, e.g. the 30th Celebration Pikachus
@@ -1703,6 +1703,10 @@ function openDetail(c){
   document.getElementById('lbName').textContent=c[1];
   document.getElementById('lbMeta').textContent=isSealed(c)?(c[3]==='d'?s[1]+' era':s[0])+' · '+SEALED_L[c[4]]+(c[3]==='d'?'':' · '+s[2].slice(0,4)):s[0]+' · #'+c[3]+(s[3]&&!String(c[3]).includes('/')?'/'+s[3]:'')+' · '+LABEL[c[4]];
   document.getElementById('dvMkt').textContent=money(c[5]);
+  // which binder, page and slot this card goes in (from the binder plan)
+  if(!isSealed(c))bdLoad().then(B=>{if(cur!==c)return;
+    if(!BDWHERE){BDWHERE={};B.forEach((b,i)=>bdLayout(b).slots.forEach((x,k)=>{if(x&&!BDWHERE[x.c[0]])BDWHERE[x.c[0]]=[b.promo?'Promos':'Binder '+(i+1),Math.floor(k/9)+1,k%9+1]}))}
+    const w=BDWHERE[c[0]];if(w)document.getElementById('lbMeta').textContent+=` · ${w[0]}, page ${w[1]}, slot ${w[2]}`}).catch(()=>{});
   {const a=activity(c),el=document.getElementById('dvAct');
    if(!a||!a.n){el.innerHTML='<p class="note">No price history yet.</p>'}
    else if(a.real){const mx=Math.max(1,...a.vol),o=outlook(c);
