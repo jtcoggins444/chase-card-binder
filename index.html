@@ -865,7 +865,9 @@ function chgSpan(c,days){const s=series(c);if(s.length<2)return null;const last=
   if(!base)base=s[0];if(base===last||!base[1])return null;return {from:base[1],to:last[1],abs:last[1]-base[1],pct:(last[1]-base[1])/base[1]*100,since:base[0]}}
 // ---- Binders: the physical binder layout, page by page ----
 let BD=null,BDWHERE=null,bdCur=0;try{bdCur=+localStorage.getItem('binder-bdCur')||0}catch(e){}
-function bdLoad(){if(BD)return Promise.resolve(BD);return fetch('data/binders.json',{cache:'no-cache'}).then(r=>r.ok?r.json():[]).then(j=>BD=j).catch(()=>BD=[])}
+function bdLoad(){if(BD)return Promise.resolve(BD);return fetch('data/binders.json',{cache:'no-cache'}).then(r=>r.ok?r.json():[]).then(j=>{BD=j;bdQty();return j}).catch(()=>BD=[])}
+function bdQty(){const q={};for(const b of BD)for(const e of b.s){const [,k]=e.split('|');if(k&&k[0]==='=')for(const id of k.slice(1).split(','))q[id]=(q[id]||0)+1}
+  BDQ={};for(const id in q)if(q[id]>1)BDQ[id]=q[id];if(Object.keys(BDQ).length&&typeof render==='function')try{render()}catch(e){}}
 const bdNum=(x,y)=>{const p=numKey(x),q=numKey(y);return p[0].localeCompare(q[0])||p[1]-q[1]||p[2].localeCompare(q[2])};
 // each entry is a set id, or "set|KIND" / "set|-KIND" for just (or all but) one kind of card in it, e.g. the 30th Celebration Pikachus
 // "set|=id,id" places just those cards in that order (e.g. Charizard, Lugia, Magikarp together on the last page); "set|^id,id" is the set without them
@@ -883,26 +885,28 @@ function bdStarts(G,m,cap){const fb=p=>m==='tight'?p:Math.ceil(p/3)*3+(m==='rule
   const r=best(0,0);if(r)return r.st;
   const st=[];let pos=0;G.forEach((g,i)=>{const s0=i?fb(pos):0;st.push(s0);pos=s0+g.slots.length});return st}   // over capacity: usual spacing, overflow shown
 // a binder's "gaps" ({cardId: n}) leaves n empty slots before that card, e.g. to line up a 9-card picture on one page
+// a slot counts as filled when you have at least that many copies (the 2nd Charizard needs 2)
+const bdOwn=x=>(x.n||1)<=1?state[x.c[0]]==='owned':qH(x.c[0])>=x.n;
 function bdLayout(b){const G=bdGroups(b),gaps=b.gaps||{};G.forEach(g=>{g.slots=[];g.cards.forEach(c=>{for(let n=gaps[c[0]]||0;n>0;n--)g.slots.push(null);g.slots.push(c)})});
-  const st=bdStarts(G,b.m,252),slots=[];let used=0;
-  G.forEach((g,i)=>{let first=true;g.slots.forEach((c,j)=>{if(!c)return;slots[st[i]+j]={c,first:first&&!(g.k&&g.k[0]==='='),k:g.k&&/^[=^-]/.test(g.k)?'':g.k};first=false});used=Math.max(used,st[i]+g.slots.length)});
+  const st=bdStarts(G,b.m,252),slots=[],cn={};let used=0;
+  G.forEach((g,i)=>{let first=true;g.slots.forEach((c,j)=>{if(!c)return;cn[c[0]]=(cn[c[0]]||0)+1;slots[st[i]+j]={c,n:cn[c[0]],first:first&&!(g.k&&g.k[0]==='='),k:g.k&&/^[=^-]/.test(g.k)?'':g.k};first=false});used=Math.max(used,st[i]+g.slots.length)});
   return {slots,used}}
 async function renderBinders(){const B=await bdLoad(),bar=document.getElementById('bdBar'),out=document.getElementById('bdPages'),sum=document.getElementById('bdSum');
   if(!B.length){out.innerHTML='<p class="note">No binder setup yet.</p>';return}
   if(bdCur>=B.length)bdCur=0;
   // each bubble fills left to right with how much of that binder you own
-  bar.innerHTML=B.map((b,i)=>{const cs=bdLayout(b).slots.filter(Boolean),o=cs.filter(x=>state[x.c[0]]==='owned').length,pct=cs.length?Math.round(o/cs.length*100):0;
+  bar.innerHTML=B.map((b,i)=>{const cs=bdLayout(b).slots.filter(Boolean),o=cs.filter(x=>bdOwn(x)).length,pct=cs.length?Math.round(o/cs.length*100):0;
     return `<button type="button" data-bd="${i}" aria-pressed="${i===bdCur}" style="--pct:${pct}%" title="${esc(b.t)} · ${o} of ${cs.length} owned (${pct}%)" aria-label="${b.promo?'Promos':'Binder '+(i+1)}, ${pct}% complete">${b.promo?'Promos':i+1}</button>`}).join('');
-  const b=B[bdCur],L=bdLayout(b),cards=L.slots.filter(Boolean),own=cards.filter(x=>state[x.c[0]]==='owned').length,pages=Math.max(1,Math.ceil(Math.max(L.used,1)/9)),cap=252;
-  const val=cards.filter(x=>state[x.c[0]]!=='owned').reduce((t,x)=>t+(x.c[5]||0),0);
+  const b=B[bdCur],L=bdLayout(b),cards=L.slots.filter(Boolean),own=cards.filter(x=>bdOwn(x)).length,pages=Math.max(1,Math.ceil(Math.max(L.used,1)/9)),cap=252;
+  const val=cards.filter(x=>!bdOwn(x)).reduce((t,x)=>t+(x.c[5]||0),0);
   sum.innerHTML=`<b>${b.promo?'Promos':'Binder '+(bdCur+1)}: ${esc(b.t)}</b> · ${[...new Set(b.s.map(id=>S[id.split('|')[0]][0]))].map(esc).join(', ')}<br>${own} of ${cards.length} cards in place · ${cards.length-own} to go (${usd.format(val)} at market) · ${L.used>cap?`<span class="over">${L.used-cap} cards over the 252 slots</span>`:`${cap-L.used} slot${cap-L.used===1?'':'s'} free`}`;
   let h='';
-  for(let pg=0;pg<pages;pg++){let n=0,o=0;for(let k=0;k<9;k++){const x=L.slots[pg*9+k];if(x){n++;if(state[x.c[0]]==='owned')o++}}
+  for(let pg=0;pg<pages;pg++){let n=0,o=0;for(let k=0;k<9;k++){const x=L.slots[pg*9+k];if(x){n++;if(bdOwn(x))o++}}
     h+=`<div class="bdpage"><h4><span>Page ${pg+1}</span><span>${n?o+' of '+n:'empty'}</span></h4><div class="bdgrid">`;
     for(let k=0;k<9;k++){const x=L.slots[pg*9+k];
       if(!x){h+='<span class="bslot empty" aria-hidden="true"></span>';continue}
-      const c=x.c,ow=state[c[0]]==='owned';
-      h+=`<button type="button" class="bslot ${ow?'own':'miss'}" data-id="${c[0]}" aria-label="${esc(c[1])} #${esc(c[3])}${ow?', owned':', missing'}"><img loading="lazy" alt="" src="${img(c)}">${x.first?`<span class="bset">${esc(S[c[2]][0])}${x.k?' · '+esc(LABEL[x.k]||x.k):''}</span>`:''}<span class="bn">${esc(c[1])} #${esc(c[3])}</span></button>`}
+      const c=x.c,ow=bdOwn(x),cp=BDQ[c[0]]>1?` (${x.n} of ${BDQ[c[0]]})`:'';
+      h+=`<button type="button" class="bslot ${ow?'own':'miss'}" data-id="${c[0]}" aria-label="${esc(c[1])} #${esc(c[3])}${cp}${ow?', owned':', missing'}"><img loading="lazy" alt="" src="${img(c)}">${x.first?`<span class="bset">${esc(S[c[2]][0])}${x.k?' · '+esc(LABEL[x.k]||x.k):''}</span>`:''}<span class="bn">${esc(c[1])} #${esc(c[3])}${cp}</span></button>`}
     h+='</div></div>'}
   out.innerHTML=h}
 document.getElementById('bdBar').addEventListener('click',e=>{const b=e.target.closest('button[data-bd]');if(!b)return;bdCur=+b.dataset.bd;try{localStorage.setItem('binder-bdCur',bdCur)}catch(x){}renderBinders();window.scrollTo({top:document.getElementById('tabBinders').offsetTop-70})});
@@ -920,7 +924,7 @@ function renderMovers(){
   const item=x=>{const s=S[x.c[2]];return `<li data-id="${x.c[0]}"><button class="th" type="button" aria-label="View ${esc(x.c[1])}"><img loading="lazy" src="${img(x.c)}" alt="" onerror="this.parentNode.classList.add('noimg');this.remove()"></button><span class="nm"><b>${esc(x.c[1])}</b><small>${esc(s[0])} · #${esc(x.c[3])} · ${money(x.ch.from)} → ${money(x.ch.to)}</small></span><span class="ch">${chip(x.ch)}</span></li>`};
   const fill=(id,list,empty)=>{document.getElementById(id).innerHTML=list.length?list.map(item).join(''):`<li class="none">${empty}</li>`};
   const top=(list,dir)=>list.filter(x=>dir>0?x.ch.abs>0:x.ch.abs<0).sort((a,b)=>dir>0?key(b)-key(a):key(a)-key(b)).slice(0,5);
-  const mine=all.filter(x=>state[x.c[0]]==='owned');
+  const mine=all.filter(x=>bdOwn(x));
   const nOwned=C.filter(c=>state[c[0]]==='owned').length;
   fill('mvMineUp',top(mine,1),nOwned?'None of your cards went up in this period.':'Mark cards as Owned in the Binder tab to see your movers here.');
   fill('mvMineDown',top(mine,-1),nOwned?'None of your cards went down in this period.':'');
@@ -995,10 +999,12 @@ let paid={};try{paid=JSON.parse(localStorage.getItem('binder-paid-v1')||'{}')||{
 let cond={};try{cond=JSON.parse(localStorage.getItem('binder-cond-v1')||'{}')||{}}catch(e){cond={}}
 // copies: only for cards where you want more than one, stored as "want/have" (e.g. "3/1"); every other card is one copy, owned or not
 let qty={};try{qty=JSON.parse(localStorage.getItem('binder-qty-v1')||'{}')||{}}catch(e){qty={}}
-function qW(id){const q=qty[id];return q?+q.split('/')[0]:1}
+// BDQ: copies a binder page holds of a card (e.g. three Charizards on one page) — the default want when you haven't set one
+let BDQ={};
+function qW(id){const q=qty[id];return q?+q.split('/')[0]:(BDQ[id]||1)}
 function qH(id){const q=qty[id];return q?+q.split('/')[1]:(state[id]==='owned'?1:0)}
 function need(id){return Math.max(0,qW(id)-qH(id))}
-function setQty(id,w,h){w=Math.max(1,Math.min(99,w|0));h=Math.max(0,Math.min(99,h|0));if(w<=1){delete qty[id];h=Math.min(h,1)}else qty[id]=w+'/'+h;if(h>0)state[id]='owned';else if(state[id]==='owned')delete state[id]}
+function setQty(id,w,h){w=Math.max(1,Math.min(99,w|0));h=Math.max(0,Math.min(99,h|0));if(w<=1){h=Math.min(h,1);if(BDQ[id]>1)qty[id]='1/'+h;else delete qty[id]}else qty[id]=w+'/'+h;if(h>0)state[id]='owned';else if(state[id]==='owned')delete state[id]}
 // Custom lists: lists = {listId: name}; lm = {"listId:cardId": 1}
 let lists={},lm={};try{const j=JSON.parse(localStorage.getItem('binder-lists-v1')||'{}')||{};lists=j.lists||{};lm=j.lm||{}}catch(e){lists={};lm={}}
 // weekly buy plan: bd = {cardId: 'YYYY-MM-DD' bought through the plan}, cfg = plan settings
@@ -1190,7 +1196,7 @@ function render(){
 function row(c,showSet){
   const s=S[c[2]],st=state[c[0]]||'';
   const pp=paid[c[0]],d=(st==='owned'&&pp!=null&&c[5]!=null)?c[5]-pp:null;
-  const qb=qty[c[0]]?`<span class="qtyb" title="copies you have of the copies you want">${qH(c[0])}/${qW(c[0])}</span>`:'';
+  const qb=qW(c[0])>1?`<span class="qtyb" title="copies you have of the copies you want">${qH(c[0])}/${qW(c[0])}</span>`:'';
   return `<div class="row ${st}${isSealed(c)?' etb':''}" data-id="${c[0]}"><button class="th" type="button" aria-label="View ${esc(c[1])}"><img loading="lazy" decoding="async" src="${img(c)}" alt="" onerror="this.parentNode.classList.add('noimg');this.remove()"></button><span class="nm"><a href="${link(c)}" target="_blank" rel="noopener">${esc(c[1])}</a>${qb}${c[4]==='ETB'?`<span class="no">${esc(s[0])} · ${s[2].slice(0,4)}</span>`:`<span class="tag t-${c[4]}">${LABEL[c[4]]}</span><span class="no">#${esc(c[3])}${s[3]&&!String(c[3]).includes('/')?'/'+s[3]:''}${showSet?' · '+esc(s[0]):''}</span>`}</span><span class="pr${c[5]==null?' na':''}">${money(c[5])}<span class="delta ${d==null?'':(d>=0?'up':'down')}">${d==null?'':sgn(d)}</span>${mvTxt(c)}${actChip(c)}${slabTxt(c)}</span><span class="acts"><button data-a="owned" class="${st==='owned'?'on-own':''}" aria-pressed="${st==='owned'}">Owned</button>${(()=>{const ls=listsOf(c[0]);return `<button data-l="1" class="${ls.length?'on-list':''}" title="${ls.length?esc(ls.map(l=>lists[l]).join(', ')):'Add to a list'}">${ls.length?(ls.length===1?'\u2713 '+esc(lists[ls[0]].length>14?lists[ls[0]].slice(0,13)+'\u2026':lists[ls[0]]):'\u2713 '+ls.length+' lists'):'+ List'}</button>`})()}${st==='owned'?`<label class="paid">Paid <input type="number" inputmode="decimal" min="0" step="0.01" id="paid-${c[0]}" value="${pp??''}" placeholder="$0.00" aria-label="What you paid for ${esc(c[1])}"></label>${c[5]!=null?`<button class="usemkt" type="button" data-use="1">Use market</button>`:''}`:''}${st==='owned'?`<label class="paid">Condition <select class="cond" aria-label="Condition of your copy for ${esc(c[1])}"><option value="">Not set</option>${CONDS.map(([k,n])=>`<option value="${k}"${cond[c[0]]===k?' selected':''}>${n}</option>`).join('')}</select></label>`:''}</span></div>`;
 }
 let view='all';
@@ -1200,7 +1206,7 @@ function refresh(){renderListBar();renderStats();render();renderBuy();if(typeof 
 const saveEl=document.getElementById('saveState');
 async function setStatus(id,val){
   if(val)state[id]=val;else delete state[id];
-  if(qty[id])qty[id]=qW(id)+'/'+(val==='owned'?Math.max(1,+qty[id].split('/')[1]):0);
+  if(qW(id)>1)qty[id]=qW(id)+'/'+(val==='owned'?Math.max(1,qH(id)):0);
   cache();refresh();
 }
 document.getElementById('binder').addEventListener('click',e=>{
@@ -1402,7 +1408,7 @@ let sfUndo=null;
 function sfMarkBought(items,shop){
   sfUndo=items.map(x=>({id:x.id,state:state[x.id],paid:paid[x.id],cond:cond[x.id],bd:bd[x.id],qty:qty[x.id]}));
   window.binderBulk=Date.now();const day=ymd(new Date());
-  for(const x of items){if(qty[x.id])setQty(x.id,qW(x.id),qH(x.id)+(x.n||1));state[x.id]='owned';paid[x.id]=x.price;cond[x.id]=x.cond;bd[x.id]=day}
+  for(const x of items){if(qW(x.id)>1)setQty(x.id,qW(x.id),qH(x.id)+(x.n||1));state[x.id]='owned';paid[x.id]=x.price;cond[x.id]=x.cond;bd[x.id]=day}
   cache();refresh();
   const tot=items.reduce((a,x)=>a+x.price*(x.n||1),0),msg=document.getElementById('sfMsg');
   msg.innerHTML=`Marked ${items.length} card${items.length===1?'':'s'} from ${esc(shop)} as owned, ${usd.format(tot)} in all. <button type="button" class="planlink" id="sfUndoBtn">Undo</button>`;msg.hidden=false;
