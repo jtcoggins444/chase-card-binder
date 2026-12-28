@@ -1,20 +1,20 @@
 {
- "updated": "2026-12-21",
+ "updated": "2026-12-28",
  "note": "Supply events that affect prices: reprints, restock waves and new products containing packs of existing sets. Updated weekly by a scheduled check; you can also add sets in the app. level: confirmed | reported | rumored.",
  "sets": {
   "zsv10pt5": {
    "type": "reprint",
    "level": "confirmed",
    "when": "Dec 4, 2026 + Dec restocks",
-   "note": "Unova Heavy Hitters Premium Collection (6 Black Bolt + 6 White Flare packs) launched Dec 4, 2026 and keeps restocking: Target drawings Dec 13 and 16, plus a Walmart drawing on Dec 21.",
-   "src": "https://cardwire.com/article/pokemon-restock-tracker"
+   "note": "Unova Heavy Hitters Premium Collection (6 Black Bolt + 6 White Flare packs) launched Dec 4, 2026 and keeps restocking: Target drawings Dec 13 and 16, a Walmart drawing Dec 21, and Amazon back in stock Dec 28.",
+   "src": "https://restockd.app/brands/pokemon"
   },
   "rsv10pt5": {
    "type": "reprint",
    "level": "confirmed",
    "when": "Dec 4, 2026 + Dec restocks",
-   "note": "Unova Heavy Hitters Premium Collection (6 Black Bolt + 6 White Flare packs) launched Dec 4, 2026 and keeps restocking: Target drawings Dec 13 and 16, plus a Walmart drawing on Dec 21.",
-   "src": "https://cardwire.com/article/pokemon-restock-tracker"
+   "note": "Unova Heavy Hitters Premium Collection (6 Black Bolt + 6 White Flare packs) launched Dec 4, 2026 and keeps restocking: Target drawings Dec 13 and 16, a Walmart drawing Dec 21, and Amazon back in stock Dec 28.",
+   "src": "https://restockd.app/brands/pokemon"
   },
   "sv10": {
    "type": "reprint",
@@ -26,58 +26,58 @@
   "sv8pt5": {
    "type": "reprint",
    "level": "confirmed",
-   "when": "ongoing 2026 (ETBs Oct–Nov, PC bundle Dec 9)",
-   "note": "Prismatic Evolutions keeps getting reprinted: Best Buy ETB drops ran Oct 30 and Nov 8, and a Pokémon Center queue on Dec 9, 2026 included Prismatic 6-pack bundles.",
-   "src": "https://cardwire.com/article/pokemon-restock-tracker"
+   "when": "ongoing 2026 (latest Dec 23)",
+   "note": "Prismatic Evolutions keeps getting reprinted: Best Buy ETB drops Oct 30 and Nov 8, a Pokémon Center bundle queue Dec 9, and booster bundles restocked again Dec 23, 2026.",
+   "src": "https://restockd.app/brands/pokemon"
   },
   "me5": {
    "type": "reprint",
    "level": "confirmed",
-   "when": "Oct 23, 2026 + Feb 12, 2027",
-   "note": "The officially revealed Heroic Charge Tins (Feb 12, 2027, $26.99) each add 1 Pitch Black pack, and the Mega Rayquaza ex Premium Tournament Collection (Feb 12) has 4; the Oct 23 Deck Crafter's Collection also had 1.",
+   "when": "Dec 2026 restocks + Feb 12, 2027",
+   "note": "Pitch Black is still being supplied (Walmart booster bundle queue Dec 21, Amazon 3-pack blisters Dec 28), and the Feb 12, 2027 Heroic Charge Tins (1 pack each) and Mega Rayquaza ex Premium Tournament Collection (4 packs) add more.",
    "src": "https://www.pokebeach.com/2026/12/heroic-charge-tins-revealed-for-february-featuring-pikachu-ex-eevee-ex-and-mega-rayquaza-ex"
   },
   "g24831": {
    "type": "reprint",
    "level": "confirmed",
    "when": "Dec 2026 restocks + Jan 29 & Feb 12, 2027",
-   "note": "Delta Reign keeps restocking (Target ETB drawing Dec 14, Amazon booster displays Dec 15–16, Walmart ETB/booster box Dec 16–17), and the Pokémon Day 2027 Collection (Jan 29) plus Heroic Charge Tins and Mega Rayquaza ex Premium Tournament Collection (Feb 12) add more packs.",
-   "src": "https://cardwire.com/article/pokemon-restock-tracker"
+   "note": "Delta Reign keeps restocking (Walmart ETBs Dec 16–17 and again Dec 28, booster displays back Dec 26), and the Pokémon Day 2027 Collection (Jan 29) plus Heroic Charge Tins and Mega Rayquaza ex Premium Tournament Collection (Feb 12) add more packs.",
+   "src": "https://restockd.app/brands/pokemon"
   },
   "sv3pt5": {
    "type": "reprint",
    "level": "rumored",
-   "when": "Nov 8, 2026",
-   "note": "151 Mini Tins were spotted back in stock at Sam's Club on Nov 8, 2026 (single restock-tracker report).",
-   "src": "https://restockd.app/pokemon-news"
+   "when": "Nov 8 + Dec 22, 2026",
+   "note": "151 product keeps trickling back: Mini Tins at Sam's Club Nov 8 and the 151 Binder Collection restocked Dec 22, 2026 (restock-tracker reports only).",
+   "src": "https://restockd.app/brands/pokemon"
   },
   "30c": {
    "type": "reprint",
    "level": "confirmed",
    "when": "Dec 2026 restocks + Jan 8, 2027",
-   "note": "30th Celebration is being restocked constantly: Costco 2-pack queues Dec 11–16, Sam's Club mini tin drawings Dec 15–16, Target and Walmart drawings through Dec 21, and a GameStop 30th Celebration Tin listed for Jan 8, 2027.",
+   "note": "30th Celebration is being restocked constantly: Costco and Sam's Club queues through Dec 21, Walmart and Target drawings Dec 21–22 (UPC, Mew Figure Collection), and a GameStop 30th Celebration Tin listed for Jan 8, 2027.",
    "src": "https://cardwire.com/article/pokemon-restock-tracker"
   },
   "me2pt5": {
    "type": "reprint",
    "level": "reported",
    "when": "Nov–Dec 2026 restocks",
-   "note": "Ascended Heroes keeps restocking: Amazon ETBs Dec 13, a Walmart ETB/bundle drawing Dec 16, and Costco mini tin 2-pack queues Dec 17, 2026.",
-   "src": "https://cardwire.com/article/pokemon-restock-tracker"
+   "note": "Ascended Heroes keeps restocking: Amazon ETBs Dec 13, Walmart drawing Dec 16, Costco 2-packs Dec 17, then booster bundles Dec 26 and ETBs Dec 27, 2026.",
+   "src": "https://restockd.app/brands/pokemon"
   },
   "me3": {
    "type": "reprint",
    "level": "reported",
    "when": "Nov–Dec 2026 restocks",
-   "note": "Perfect Order is still in print: Costco sold Perfect Order ETB + Booster Bundle 2-packs on Dec 9 and again Dec 12, 2026.",
+   "note": "Perfect Order is still in print: Costco ETB + bundle 2-packs Dec 9 and 12, then a Walmart online ETB queue on Dec 21, 2026.",
    "src": "https://cardwire.com/article/pokemon-restock-tracker"
   },
   "me4": {
    "type": "reprint",
    "level": "reported",
    "when": "Dec 2026 restocks",
-   "note": "Chaos Rising booster boxes were restocked in Walmart's collectibles queues on Dec 16–17, 2026, a sign the set is still being supplied.",
-   "src": "https://restockd.app/pokemon-news"
+   "note": "Chaos Rising is still being supplied: Walmart booster box queues Dec 16–17 and Amazon booster bundles back in stock Dec 28, 2026.",
+   "src": "https://restockd.app/brands/pokemon"
   }
  }
 }
