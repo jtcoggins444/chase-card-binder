@@ -13,6 +13,6 @@
 {"t":"Scarlet & Violet","m":"rules","s":["sv6","sv6pt5","sv7","sv8","sv8pt5","sv9"]},
 {"t":"Scarlet & Violet","m":"rules","s":["sv10","rsv10pt5","zsv10pt5"]},
 {"t":"Mega Evolution","m":"rules","s":["me1","me2","me2pt5","me3","me4","me5"]},
-{"t":"Mega Evolution","m":"rules","s":["30c|PIKA","30ccc|^30ccc-4-102,30ccc-149-147,30ccc-203-193","30ccc|=30ccc-4-102,30ccc-4-102,30ccc-4-102,30ccc-149-147,30ccc-149-147,30ccc-149-147,30ccc-203-193,30ccc-203-193,30ccc-203-193","30c|-PIKA","g24831"]},
+{"t":"Mega Evolution","m":"rules","s":["30c|PIKA","30ccc|^30ccc-4-102,30ccc-149-147,30ccc-203-193","30ccc|=30ccc-4-102,30ccc-149-147,30ccc-203-193,30ccc-4-102,30ccc-149-147,30ccc-203-193,30ccc-4-102,30ccc-149-147,30ccc-203-193","30c|-PIKA","g24831"]},
 {"t":"Promos","m":"rules","s":["xyp","smp","swshp","svp","mep"],"promo":true}
 ]
